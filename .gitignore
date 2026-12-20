@@ -1,0 +1,24 @@
+# SKULD — data & outputs (never committed)
+data/
+out/
+reports/figures/
+_scratch/
+*.parquet
+*.npy
+*.npz
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# OS / editors
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

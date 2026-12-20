@@ -1,0 +1,31 @@
+[project]
+name = "skuld"
+version = "0.1.0"
+description = "SKULD — probabilistic multi-horizon forecasting of trend, return and candles (OHLC) from Dukascopy data."
+requires-python = ">=3.13"
+dependencies = [
+    "dukascopy-python>=7.0.0",
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "polars",
+    "scipy",
+    "scikit-learn",
+    "lightgbm",
+    "statsmodels",
+    "arch",
+    "matplotlib",
+    "tqdm",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.pytest.ini_options]
+addopts = "-q --import-mode=importlib"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"

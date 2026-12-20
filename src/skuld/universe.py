@@ -86,6 +86,49 @@ UNIVERSE: list[Instrument] = [
     Instrument("UKGILT.TR-GBP", "bond", "UK Long Gilt"),
 ]
 
+
+# ---- Extended cross-section (v1.1, added 2026-12-20): more FX crosses and cross-metals
+EXTRA_UNIVERSE: list[Instrument] = [
+    Instrument("EUR-SEK", "fx_cross", "EUR/SEK"),
+    Instrument("EUR-NOK", "fx_cross", "EUR/NOK"),
+    Instrument("EUR-DKK", "fx_cross", "EUR/DKK"),
+    Instrument("EUR-PLN", "fx_cross", "EUR/PLN"),
+    Instrument("EUR-HUF", "fx_cross", "EUR/HUF"),
+    Instrument("EUR-CZK", "fx_cross", "EUR/CZK"),
+    Instrument("EUR-MXN", "fx_cross", "EUR/MXN"),
+    Instrument("EUR-ZAR", "fx_cross", "EUR/ZAR"),
+    Instrument("EUR-TRY", "fx_cross", "EUR/TRY"),
+    Instrument("EUR-SGD", "fx_cross", "EUR/SGD"),
+    Instrument("EUR-NZD", "fx_cross", "EUR/NZD"),
+    Instrument("USD-SEK", "fx_cross", "USD/SEK"),
+    Instrument("USD-NOK", "fx_cross", "USD/NOK"),
+    Instrument("USD-DKK", "fx_cross", "USD/DKK"),
+    Instrument("USD-PLN", "fx_cross", "USD/PLN"),
+    Instrument("USD-HUF", "fx_cross", "USD/HUF"),
+    Instrument("USD-MXN", "fx_cross", "USD/MXN"),
+    Instrument("USD-ZAR", "fx_cross", "USD/ZAR"),
+    Instrument("USD-TRY", "fx_cross", "USD/TRY"),
+    Instrument("USD-SGD", "fx_cross", "USD/SGD"),
+    Instrument("USD-HKD", "fx_cross", "USD/HKD"),
+    Instrument("USD-CNH", "fx_cross", "USD/CNH"),
+    Instrument("GBP-CHF", "fx_cross", "GBP/CHF"),
+    Instrument("GBP-CAD", "fx_cross", "GBP/CAD"),
+    Instrument("GBP-NZD", "fx_cross", "GBP/NZD"),
+    Instrument("AUD-CHF", "fx_cross", "AUD/CHF"),
+    Instrument("AUD-CAD", "fx_cross", "AUD/CAD"),
+    Instrument("NZD-CHF", "fx_cross", "NZD/CHF"),
+    Instrument("NZD-JPY", "fx_cross", "NZD/JPY"),
+    Instrument("CHF-JPY", "fx_cross", "CHF/JPY"),
+    Instrument("XAU-AUD", "metal", "Gold/AUD"),
+    Instrument("XAU-CAD", "metal", "Gold/CAD"),
+    Instrument("XAU-CHF", "metal", "Gold/CHF"),
+    Instrument("XAG-EUR", "metal", "Silver/EUR"),
+    Instrument("XAG-GBP", "metal", "Silver/GBP"),
+    Instrument("XAG-AUD", "metal", "Silver/AUD"),
+]
+
+UNIVERSE = UNIVERSE + EXTRA_UNIVERSE
+
 CODES = [i.code for i in UNIVERSE]
 CLASS_OF = {i.code: i.asset_class for i in UNIVERSE}
 NAME_OF = {i.code: i.label for i in UNIVERSE}

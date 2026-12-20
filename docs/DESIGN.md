@@ -101,3 +101,27 @@ D:/SKULD
 ├─ reports/       dated JSON/CSV/MD measurement outputs
 └─ docs/          CONTRACTS.md, DESIGN.md, RESULTS.md, WAVES.md
 ```
+
+
+## 8. Final protocol — SKULD-CS-MU-BLEND v1 (frozen 2026-12-20, after exploratory phase)
+
+After the gate phase showed no time-series directional edge (G1/G4), the working edge was looked for in
+the cross-section. The protocol below was frozen before the seed-1 robustness run and implemented in
+`scripts/final_strategy.py`:
+
+- score = mean of cross-sectional percentile ranks of `mu_z` (Huber head on `z_h`) at h=5 and h=20,
+  centred (−0.5); per-instrument EMA (halflife 5 daily observations).
+- universe = median spread ≤ 15 bps AND class ∈ {fx, fx_cross, index, crypto}.
+- rebalance every 5th date of the pooled OOS test calendar (hold `r_h5`), top/bottom 15 % per side
+  (min 1), inverse-vol weighted within each leg (`scale = σ_t·√5`), each leg gross 0.5.
+- costs = Σ |Δw| · 0.5 · spread_bps · 1e-4 per rebalance (measured BID/ASK spreads, no slippage).
+- evaluated on the 5 purged walk-forward test folds (2016-2026), reported for seeds 0 and 1 and the
+  ensemble of their rank scores, with permutation null and DSR over 15/30/50 trials.
+
+## 9. Changelog
+
+- 2026-12-20 (morning): v1 frozen on the 57-instrument universe (1d 249 161 bars, 1h 3 229 765 bars).
+- 2026-12-20 (afternoon): universe extended to 93 instruments (36 FX crosses + 6 cross-metals), hourly
+  panel rebuilt (5 327 660 rows). Pre-registered gates written for 57 instruments; final numbers use 93.
+  Exploratory phase: cross-sectional ranks/portfolios, weighting schemes, class filters, meta-labeling,
+  calibration diagnostic. Final protocol frozen (section 8) before the seed-1 run. Results: `docs/RESULTS.md`.

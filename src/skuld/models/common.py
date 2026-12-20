@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from ..features import FEATURE_COLS
+from ..features_cs import CS_FEATURES
 from ..panel import HORIZONS, load_panel
 from ..splits import Fold
 
@@ -28,12 +29,12 @@ def load_tf_panel(tf: str, codes: list[str] | None = None, with_meta: bool = Tru
 
 
 def design_columns(extra: Iterable[str] = ()) -> list[str]:
-    return list(FEATURE_COLS) + list(extra) + CAT_COLS
+    return list(FEATURE_COLS) + list(CS_FEATURES) + list(extra) + CAT_COLS
 
 
 def make_X(df: pd.DataFrame, extra: Iterable[str] = ()) -> pd.DataFrame:
-    """Design matrix: float features + categorical code/cls (LightGBM categorical)."""
-    cols = list(FEATURE_COLS) + list(extra)
+    """Design matrix: float features (incl. cross-sectional) + categorical code/cls."""
+    cols = list(FEATURE_COLS) + list(CS_FEATURES) + list(extra)
     X = df[cols + CAT_COLS].copy()
     for c in cols:
         X[c] = X[c].astype("float32")

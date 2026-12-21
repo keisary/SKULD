@@ -14,6 +14,9 @@ vérifié sur les JSON de `reports/`.
 | **Total audit** | | **173** |
 | `V0` (référence) + `V1` (bêta-neutre) | déclarées dans `docs/EXP_ECON_V2.md` / `reports/exp_econ_v2_1d.json` | 2 |
 | **Total compté (wt/exp-econ)** | | **175** |
+| Vague C (wt/exp-portfolio) | `docs/EXP_PORTFOLIO_V2.md`, `reports/exp_portfolio_v2.json` — P1..P8 | 8 |
+| Vague D (wt/exp-barrier) | `docs/EXP_BARRIER_V2.md` — port_barrier h5, h20 ; ts_rule h5 θ=0.1, h20 θ=0.1 | 4 |
+| **Total compté (vague D)** | | **187** |
 
 ## Variance inter-essais empirique
 

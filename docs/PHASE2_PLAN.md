@@ -55,10 +55,21 @@ Correction à construire (worktree `wt/eval-fix`) :
 ## 4. Vague A (lancée)
 
 - `wt/eval-fix` — harnais d'évaluation corrigé + tests (`src/skuld/evalp.py`, `scripts/eval_clean.py`).
+  **Mergé dans phase2** (e63cfdf). Chiffres corrigés (seed 0) : Sharpe 0.907 (vs 1.124), ensemble 0.933.
+  E3 corrigé (filtre spread pré-2016, `scripts/build_spread_table_pretest.py` → 0.820, 069d6fd).
+  Stress coûts ×2 : 0.848 (f2a0a17). DSR30 0.73–0.81.
 - recherche `eval_audit` — audit indépendant de la méthodologie d'évaluation (`docs/research/eval_audit.md`).
 - recherche `direction` — pourquoi la direction échoue, quoi essayer (`docs/research/direction.md`).
 - recherche `return_vol` — distribution du rendement : améliorer CRPS/calibration (`docs/research/return_vol.md`).
 - recherche `candles` — bougies T+H : enveloppe OHLC, score conjoint (`docs/research/candles.md`).
+
+### État au 2026-12-21 (reprise de session)
+- Les 4 recherches avaient des résultats bruts dans `_scratch/research_*` (scripts + sorties) mais
+  aucun livrable écrit : relancées en parallèle pour terminer `docs/research/*.md`.
+- Worktrees vague B créés sur `phase2` : `D:/SKULD_wt/exp-direction`, `exp-return`, `exp-candles`,
+  `exp-econ` (branches `wt/exp-*`), avec jonction `data` → `D:/SKULD/data` et `out/base` copié
+  (les prédictions d'expérience restent locales au worktree ; les prédictions phase 1 restent dans
+  `D:/SKULD/out/preds`, lues par chemin absolu).
 
 ## 5. Vague B (après rapports, à décider)
 

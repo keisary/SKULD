@@ -7,7 +7,8 @@ For each row ``t`` of a per-instrument OHLC frame and horizon ``h`` the barriers
 
 with the strictly causal ``sigma_t`` = rolling std (ddof=0) of 1-bar log returns over the last
 ``vol_window`` bars (same definition as ``labels._rolling_sigma``; ``rv_20`` from the panel is
-identical when called from scripts).
+identical when called from scripts). ``barrier_race_from_barrier`` takes a pre-computed width
+``b`` per row instead (e.g. ``k * sigma_combo_h`` from the volatility module).
 
 Scanning the bars ``j = 1..h``:
 
@@ -23,14 +24,14 @@ Payoffs (simple returns of a position entered at ``close_t``, exited at the firs
   ambiguous ``-2`` -> ``exp(-b)-1`` (conservative: the adverse barrier is assumed first)
 - short: symmetric, same conservative rule for ``-2`` (``exp(-b)-1``)
 
-Rows without a full future window or with an undefined ``sigma_t`` are ``pd.NA`` / NaN.
+Rows without a full future window or with an undefined ``b`` are ``pd.NA`` / NaN.
 """
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-__all__ = ["barrier_race_labels"]
+__all__ = ["barrier_race_labels", "barrier_race_from_barrier"]
 
 
 def _sigma_from_close(close: np.ndarray, vol_window: int) -> np.ndarray:
@@ -45,35 +46,24 @@ def _sigma_from_close(close: np.ndarray, vol_window: int) -> np.ndarray:
     )
 
 
-def barrier_race_labels(
-    df: pd.DataFrame,
-    h: int,
-    k: float = 1.0,
-    vol_window: int = 20,
-    cost_floor: float = 0.0,
-) -> pd.DataFrame:
-    """Barrier-race labels for one instrument (``df`` sorted ascending, columns high/low/close).
-
-    Returns a DataFrame indexed like ``df`` with columns
-    ``br_side_h{h}`` (nullable Int8), ``br_tau_h{h}`` (nullable Int8), ``br_b_h{h}`` (float),
-    ``br_long_h{h}``, ``br_short_h{h}`` (simple-return payoffs, see module docstring).
-    """
+def _validate(df: pd.DataFrame, h) -> int:
     if isinstance(h, (bool, np.bool_)) or not isinstance(h, (int, np.integer)) or h < 1:
         raise ValueError(f"h must be a positive int, got {h!r}")
-    h = int(h)
-    k = float(k)
-    if not np.isfinite(k) or k < 0:
-        raise ValueError(f"k must be finite and >= 0, got {k!r}")
     for col in ("high", "low", "close"):
         if col not in df.columns:
             raise KeyError(f"missing column: {col!r}")
+    return int(h)
 
+
+def _race_from_barrier(df: pd.DataFrame, h: int, b: np.ndarray) -> pd.DataFrame:
+    """Core race/payoff computation for a per-row log barrier width ``b``."""
     n = len(df)
     close = df["close"].to_numpy(dtype=np.float64)
     high = df["high"].to_numpy(dtype=np.float64)
     low = df["low"].to_numpy(dtype=np.float64)
-    sigma = _sigma_from_close(close, int(vol_window))
-    b = np.maximum(k * sigma * np.sqrt(h), float(cost_floor))
+    b = np.asarray(b, dtype=np.float64)
+    if b.shape != (n,):
+        raise ValueError(f"b must have length {n}, got shape {b.shape}")
     with np.errstate(over="ignore", invalid="ignore"):
         upper = close * np.exp(b)
         lower = close * np.exp(-b)
@@ -122,3 +112,40 @@ def barrier_race_labels(
     out[f"br_long_h{h}"] = long_pay
     out[f"br_short_h{h}"] = short_pay
     return out
+
+
+def barrier_race_labels(
+    df: pd.DataFrame,
+    h: int,
+    k: float = 1.0,
+    vol_window: int = 20,
+    cost_floor: float = 0.0,
+) -> pd.DataFrame:
+    """Barrier-race labels for one instrument (``df`` sorted ascending, columns high/low/close).
+
+    Returns a DataFrame indexed like ``df`` with columns
+    ``br_side_h{h}`` (nullable Int8), ``br_tau_h{h}`` (nullable Int8), ``br_b_h{h}`` (float),
+    ``br_long_h{h}``, ``br_short_h{h}`` (simple-return payoffs, see module docstring).
+    """
+    h = _validate(df, h)
+    k = float(k)
+    if not np.isfinite(k) or k < 0:
+        raise ValueError(f"k must be finite and >= 0, got {k!r}")
+    close = df["close"].to_numpy(dtype=np.float64)
+    sigma = _sigma_from_close(close, int(vol_window))
+    b = np.maximum(k * sigma * np.sqrt(h), float(cost_floor))
+    return _race_from_barrier(df, h, b)
+
+
+def barrier_race_from_barrier(df: pd.DataFrame, h: int, b) -> pd.DataFrame:
+    """Barrier-race labels for a pre-computed log barrier width ``b`` (length len(df)).
+
+    Use this when the barrier scale comes from elsewhere, e.g. ``b = k * sigma_combo_h`` from
+    ``skuld.volmodels``; NaN entries give NA / NaN labels. Same output columns as
+    ``barrier_race_labels``.
+    """
+    h = _validate(df, h)
+    b = np.asarray(b, dtype=np.float64)
+    if b.shape != (len(df),):
+        raise ValueError(f"b must have length {len(df)}, got shape {b.shape}")
+    return _race_from_barrier(df, h, b)

@@ -6,6 +6,8 @@ Pure numpy/scipy helpers (no state) operating on quantile forecasts:
   from a quantile grid.
 - ``scale_calibrator`` / ``apply_scale``: multiplicative spread correction around the forecast
   median, fitted by minimising mean pinball loss.
+- ``pit_map_calibrator`` / ``apply_pit_map``: distributional (PIT-map) recalibration
+  ``Q_new(tau) = Q(G^{-1}(tau))``, where ``G`` is the CDF of the out-of-sample PIT.
 - ``conformal_interval``: split-conformal additive correction of an interval's lower/upper bounds.
 
 All inputs are expected to be finite, NaN-free float arrays. Quantile matrices are shaped
@@ -23,9 +25,11 @@ from scipy import stats as st
 from .metrics import pinball
 
 __all__ = [
+    "apply_pit_map",
     "apply_scale",
     "conformal_interval",
     "pit_from_quantiles",
+    "pit_map_calibrator",
     "pit_summary",
     "scale_calibrator",
 ]

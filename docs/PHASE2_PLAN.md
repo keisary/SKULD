@@ -102,7 +102,7 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
 
 | worktree | branche | approches (chiffres mesurés en vague A) | statut |
 |---|---|---|---|
-| `wt/exp-return` | `wt/exp-return` | PIT-map déployable (p 0.95) + re-cible σ_GARCH 7 niveaux (p 0.50) | lancé |
-| `wt/exp-candles` | `wt/exp-candles` | éval jointe/ES/cohérence + baseline ATR-14 (p 0.85) + conformal (h, classe) | lancé |
-| `wt/exp-econ` | `wt/exp-econ` | benchmark EW, alpha/bêta/Sharpe couvert, DSR N compté, variante beta-neutralisée V1 unique pré-enregistrée | lancé |
-| `wt/exp-direction` | `wt/exp-direction` | prior π (A1), régularisation sans `code` (A2), cibles CS tous folds (A6) | à lancer |
+| `wt/exp-return` | `wt/exp-return` | PIT-map déployable (p 0.95) + re-cible σ_GARCH 7 niveaux (p 0.50) | **mergé** (c48d12c) : PIT-map OK (cov90 0.886→0.899, +0.15 % CRPS) ; σ_GARCH null (h1 +0.42 % p 7e-6, h5/h20 égalité) |
+| `wt/exp-candles` | `wt/exp-candles` | éval jointe/ES/cohérence + baseline ATR-14 (p 0.85) + conformal (h, classe) | **mergé** (3f5e337) : ATR-14 bat la tête à h5/h20 ; conformal joint 95/95 0.88→0.898, 90/90 0.78→0.818, CRPS(R) +1–2 % |
+| `wt/exp-econ` | `wt/exp-econ` | benchmark EW, alpha/bêta/Sharpe couvert, DSR N compté, variante beta-neutralisée V1 unique pré-enregistrée | **mergé** (1a4dc9d) : V0 0.820 (alpha t 0.79, couvert roulant 0.086, DSR@173 0.51) ; V1 −0.330 (alpha t −1.05) **échoue** ; EW 0.874 bat V0 |
+| `wt/exp-direction` | `wt/exp-direction` | prior π (A1), régularisation sans `code` (A2), cibles CS tous folds (A6) | **mergé** (4b582b6) ; runs en cours → `docs/EXP_DIRECTION_V2.md` |

@@ -336,3 +336,61 @@ def test_summarize_dsr_counted_and_empirical():
     out2 = evalp.summarize(pnl, h=5, n_trials=300, sr_sd=sd)
     assert out2["dsr_counted"] < out["dsr_counted"]
     assert evalp.N_TRIALS_AUDIT == 173
+
+
+def test_slippage_bps_cost_formula_and_zero_default(tmp_path):
+    """Non-regression: cost = turnover * (0.5*spread_bps + slippage_bps) * 1e-4 * cost_mult."""
+    closes = {
+        "A": [100.0] * 5 + [110.0] * 7,   # +10 % in period 1
+        "B": [100.0] * 12,
+        "C": [100.0] * 5 + [95.0] * 7,    # -5 % in period 1
+        "D": [100.0] * 5 + [120.0] * 7,   # +20 % in period 1
+    }
+    dates = _toy_panel(tmp_path, closes)
+    reb = evalp.rebalance_dates(dates, 5)
+    pret = evalp.period_returns(tmp_path, list(closes), reb)
+    scores = _toy_scores(dates[[0, 5, 10]], {
+        dates[0]: {"A": 0.1, "B": 0.2, "C": 0.3, "D": 0.4},
+        dates[5]: {"A": 0.1, "B": 0.2, "C": 0.3, "D": 0.4},
+        dates[10]: {"A": 0.1, "B": 0.2, "C": 0.3, "D": 0.4},
+    })
+    sp = {c: 10.0 for c in closes}
+
+    # default slippage_bps=0 is identical to the previous formula: 1.0 * 0.5 * 10 * 1e-4 = 5e-4
+    p0, d0 = evalp.run_cs_portfolio(scores, pret, q=0.25, weight_mode="equal", spreads=sp, min_names=4)
+    assert d0.groupby("ts")["cost"].sum().iloc[0] == pytest.approx(5e-4, rel=1e-12)
+    p0b, d0b = evalp.run_cs_portfolio(scores, pret, q=0.25, weight_mode="equal", spreads=sp,
+                                      min_names=4, slippage_bps=0.0)
+    assert p0b.iloc[0] == pytest.approx(p0.iloc[0], rel=1e-12)
+    assert d0b.groupby("ts")["cost"].sum().iloc[0] == pytest.approx(5e-4, rel=1e-12)
+
+    # slippage 2 bps per side: 1.0 * (0.5*10 + 2) * 1e-4 = 7e-4; period 2 turnover 0 -> cost 0
+    p1, d1 = evalp.run_cs_portfolio(scores, pret, q=0.25, weight_mode="equal", spreads=sp,
+                                    min_names=4, slippage_bps=2.0)
+    costs1 = d1.groupby("ts")["cost"].sum()
+    assert costs1.iloc[0] == pytest.approx(7e-4, rel=1e-12)
+    assert costs1.iloc[1] == pytest.approx(0.0, abs=1e-12)
+    assert p1.iloc[0] == pytest.approx(0.05 - 7e-4, rel=1e-12)
+    # cost_mult scales spread + slippage together
+    _p2, d2 = evalp.run_cs_portfolio(scores, pret, q=0.25, weight_mode="equal", spreads=sp,
+                                     min_names=4, slippage_bps=2.0, cost_mult=2.0)
+    assert d2.groupby("ts")["cost"].sum().iloc[0] == pytest.approx(1.4e-3, rel=1e-12)
+
+    # same formula through run_weight_portfolio
+    w = evalp.build_weights(scores, q=0.25, weight_mode="equal", min_names=4)
+    pw, dw = evalp.run_weight_portfolio(w, pret, spreads=sp, slippage_bps=2.0)
+    assert dw.groupby("ts")["cost"].sum().iloc[0] == pytest.approx(7e-4, rel=1e-12)
+    assert pw.iloc[0] == pytest.approx(0.05 - 7e-4, rel=1e-12)
+    # same formula through ew_benchmark (entry turnover 1.0, gross 0.0625)
+    universe = pd.DataFrame({"ts": list(dates[[0, 5, 10]]) * 4, "code": sorted(closes) * 3})
+    pe, de = evalp.ew_benchmark(universe, pret, spreads=sp, slippage_bps=2.0)
+    assert de.groupby("ts")["cost"].sum().iloc[0] == pytest.approx(7e-4, rel=1e-12)
+    assert pe.iloc[0] == pytest.approx(0.0625 - 7e-4, rel=1e-12)
+    # slippage without spreads: cost = turnover * slippage_bps * 1e-4
+    pn, dn = evalp.run_weight_portfolio(w, pret, spreads=None, slippage_bps=2.0)
+    assert dn.groupby("ts")["cost"].sum().iloc[0] == pytest.approx(2e-4, rel=1e-12)
+    # negative slippage is rejected
+    with pytest.raises(ValueError):
+        evalp.run_cs_portfolio(scores, pret, q=0.25, weight_mode="equal", min_names=4, slippage_bps=-1.0)
+    with pytest.raises(ValueError):
+        evalp.ew_benchmark(universe, pret, slippage_bps=float("nan"))

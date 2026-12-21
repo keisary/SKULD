@@ -5,7 +5,7 @@ Fixes the phase-1 rebalance-grid defect:
 - period returns are computed on actual closes from the panel (asof last close on holidays), so
   consecutive periods are disjoint and chain multiplicatively;
 - portfolio P&L uses simple returns (weighted sum), not a sum of log returns;
-- costs: turnover x 0.5 x spread_bps x 1e-4 x cost_mult;
+- costs: turnover x (0.5 x spread_bps + slippage_bps) x 1e-4 x cost_mult;
 - inference: Newey-West HAC t-stat, block bootstrap CI, PSR/DSR, permutation null, daily rank IC
   with HAC t-stat.
 """
@@ -207,8 +207,17 @@ def build_weights(scores, q=0.15, weight_mode="invvol", min_names=10, scale_col=
     return pd.concat(parts, ignore_index=True)
 
 
-def _pnl_from_weights(w, pret, spreads=None, cost_mult=1.0):
+def _cost_rate(spreads, slippage_bps) -> float:
+    """Validate the per-side slippage (bps) added to half the spread in the cost formula."""
+    slip = float(slippage_bps)
+    if not math.isfinite(slip) or slip < 0:
+        raise ValueError("slippage_bps must be finite and >= 0")
+    return slip
+
+
+def _pnl_from_weights(w, pret, spreads=None, cost_mult=1.0, slippage_bps=0.0):
     """P&L accounting for explicit weights DataFrame[ts, code, w] (gross exposure as given)."""
+    slip = _cost_rate(spreads, slippage_bps)
     w = w.sort_values(["code", "ts"]).copy()
     # weight held during the period that starts at ts: the weight set at the previous rebalance date
     w["ts_next"] = w.groupby("code", observed=True)["ts"].shift(-1)
@@ -227,7 +236,7 @@ def _pnl_from_weights(w, pret, spreads=None, cost_mult=1.0):
         m["spread_bps"] = m["spread_bps"].fillna(fill)
     else:
         m["spread_bps"] = 0.0
-    m["cost"] = m["turn"] * 0.5 * m["spread_bps"] * 1e-4 * float(cost_mult)
+    m["cost"] = m["turn"] * (0.5 * m["spread_bps"] + slip) * 1e-4 * float(cost_mult)
     m["gross"] = m["w"] * m["ret_simple"]
     m["net"] = m["gross"] - m["cost"]
     detail = m.sort_values(["ts", "code"]).reset_index(drop=True)
@@ -235,31 +244,33 @@ def _pnl_from_weights(w, pret, spreads=None, cost_mult=1.0):
     return pnl, detail
 
 
-def run_weight_portfolio(weights, pret, spreads=None, cost_mult=1.0):
+def run_weight_portfolio(weights, pret, spreads=None, cost_mult=1.0, slippage_bps=0.0):
     """Evaluate explicit long/short weights DataFrame[ts, code, w] on disjoint period returns.
 
     Same accounting as ``run_cs_portfolio`` (turnover = sum |w_t - w_{t-1}|, cost = turnover *
-    0.5 * spread_bps * 1e-4 * cost_mult, net = sum(w * ret_simple) - cost).
+    (0.5 * spread_bps + slippage_bps) * 1e-4 * cost_mult, net = sum(w * ret_simple) - cost).
     """
     if weights is None or len(weights) == 0:
         return pd.Series(dtype=float), pd.DataFrame()
-    return _pnl_from_weights(weights[["ts", "code", "w"]].copy(), pret, spreads, cost_mult)
+    return _pnl_from_weights(weights[["ts", "code", "w"]].copy(), pret, spreads, cost_mult, slippage_bps)
 
 
 def run_cs_portfolio(scores, pret, q=0.15, weight_mode="invvol", spreads=None, cost_mult=1.0,
-                     min_names=10, scale_col="scale", beta_col="beta", beta_clip=0.1):
+                     min_names=10, scale_col="scale", beta_col="beta", beta_clip=0.1,
+                     slippage_bps=0.0):
     """Build and evaluate a cross-sectional long/short portfolio on disjoint period returns.
 
     scores: DataFrame[ts, code, score, scale] (+ beta for weight_mode="beta_neutral");
     pret: output of period_returns (code, ts, ret_simple...).
     spreads: Series or dict code -> spread_bps (median); missing codes get the median of given spreads.
+    slippage_bps: optional extra cost per side on |turnover| (default 0).
     Returns (pnl Series indexed by ts, detail DataFrame).
     """
     w = build_weights(scores, q=q, weight_mode=weight_mode, min_names=min_names, scale_col=scale_col,
                       beta_col=beta_col, beta_clip=beta_clip)
     if w.empty:
         return pd.Series(dtype=float), pd.DataFrame()
-    return _pnl_from_weights(w, pret, spreads, cost_mult)
+    return _pnl_from_weights(w, pret, spreads, cost_mult, slippage_bps)
 
 
 def project_weights(w0, constraints):
@@ -277,15 +288,16 @@ def project_weights(w0, constraints):
     return w0 - X @ coef
 
 
-def ew_benchmark(scores, pret, spreads=None, cost_mult=1.0):
+def ew_benchmark(scores, pret, spreads=None, cost_mult=1.0, slippage_bps=0.0):
     """Passive equal-weight long-only benchmark of the same per-date universe.
 
     scores defines the filtered universe (rows ts, code; score/scale ignored): at each rebalance
     date t every code present gets weight 1/N_t; the portfolio is re-equal-weighted at each
     rebalance date; turnover is charged with the same formula as the strategy:
-    sum_i |w_{i,t} - w_{i,t-1}| * 0.5 * spread_bps_i * 1e-4 * cost_mult.
+    sum_i |w_{i,t} - w_{i,t-1}| * (0.5 * spread_bps_i + slippage_bps) * 1e-4 * cost_mult.
     Returns (pnl Series indexed by ts, detail DataFrame).
     """
+    slip = _cost_rate(spreads, slippage_bps)
     u = scores[["ts", "code"]].drop_duplicates()
     m = u.merge(pret[["ts", "code", "ret_simple"]], on=["ts", "code"], how="inner")
     if m.empty:
@@ -305,7 +317,7 @@ def ew_benchmark(scores, pret, spreads=None, cost_mult=1.0):
         m["spread_bps"] = m["code"].map(sp).astype(float).fillna(fill)
     else:
         m["spread_bps"] = 0.0
-    m["cost"] = m["turn"] * 0.5 * m["spread_bps"] * 1e-4 * float(cost_mult)
+    m["cost"] = m["turn"] * (0.5 * m["spread_bps"] + slip) * 1e-4 * float(cost_mult)
     m["gross"] = m["w"] * m["ret_simple"]
     m["net"] = m["gross"] - m["cost"]
     detail = m.sort_values(["ts", "code"]).reset_index(drop=True)

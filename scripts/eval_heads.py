@@ -18,10 +18,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from skuld.eval_candles import envelope_metrics  # noqa: E402
+from skuld.calib import apply_pit_map, pit_from_quantiles, pit_map_calibrator  # noqa: E402
 from skuld.metrics import (  # noqa: E402
     brier,
     coverage,
+    crps_from_quantiles,
     crps_from_samples,
+    crps_rows_from_quantiles,
     dm_test,
     ece,
     log_loss_metric,
@@ -153,6 +156,108 @@ def _return_block(df: pd.DataFrame, h: int) -> dict:
     return res
 
 
+def _quantile_metrics(z: np.ndarray, Qz: np.ndarray, r: np.ndarray, scale: np.ndarray) -> dict:
+    """Probabilistic metrics of a 5-level return quantile grid (exact CRPS on r_h)."""
+    Qr = Qz * scale[:, None]
+    pit = pit_from_quantiles(z, Qz, LEVELS)
+    counts, _ = np.histogram(pit, bins=np.linspace(0.0, 1.0, 11))
+    hist = counts.astype(float) / max(z.size, 1)
+    out = {
+        "n": int(z.size),
+        "crps_r": float(crps_from_quantiles(r, Qr, LEVELS)),
+        "coverage90": float(coverage(r, Qr[:, 0], Qr[:, -1])),
+        "coverage50": float(coverage(r, Qr[:, 1], Qr[:, -2])),
+        "miss_lo": float(np.mean(r < Qr[:, 0])),
+        "miss_hi": float(np.mean(r > Qr[:, -1])),
+        "pit_dev": 0.5 * float(np.sum(np.abs(hist - 0.1))),
+        "pinball_mean": float(np.mean([pinball(r, Qr[:, j], LEVELS[j]) for j in range(len(LEVELS))])),
+    }
+    return out
+
+
+def _calib_roll_block(df: pd.DataFrame, h: int) -> dict:
+    """Roll-forward PIT-map calibration: fit on prior out-of-sample years, evaluate on year Y.
+
+    Two deployable protocols are reported: ``y_minus_1`` (primary: calibrator fitted on year
+    Y-1 pooled across folds, applied to year Y) and ``expanding`` (fitted on all years < Y,
+    the protocol of the research script s14). Metrics are reported raw and calibrated for the
+    pooled evaluation years (all years with a previous year in the predictions) and per fold.
+    """
+    m = (
+        df["r_h"].notna() & df["z_h"].notna() & df["scale"].notna()
+        & (df["scale"] > 0) & df["qz_50"].notna()
+    )
+    d = df.loc[m].reset_index(drop=True)
+    if len(d) == 0:
+        return {"eval_years": [], "protocols": {}}
+    year = pd.to_datetime(d["ts"], utc=True).dt.year.astype(int).to_numpy()
+    z = d["z_h"].to_numpy("float64")
+    r = d["r_h"].to_numpy("float64")
+    scale = d["scale"].to_numpy("float64")
+    Q = np.maximum.accumulate(d[[f"qz_{k:02d}" for k in QKEYS]].to_numpy("float64"), axis=1)
+    years = sorted(set(year.tolist()))
+    eval_years = [int(y) for y in years if (y - 1) in years]
+    ev_mask = np.isin(year, eval_years)
+
+    protocols: dict[str, dict] = {}
+    for pname, fit_mask_of in (
+        ("y_minus_1", lambda y: year == (y - 1)),
+        ("expanding", lambda y: year < y),
+    ):
+        Qc = np.full_like(Q, np.nan)
+        params: dict[str, dict] = {}
+        for y in eval_years:
+            fit = fit_mask_of(y)
+            ev = year == y
+            taus = pit_map_calibrator(z[fit], Q[fit], LEVELS, n_grid=len(LEVELS))
+            Qc[ev] = apply_pit_map(Q[ev], LEVELS, taus)
+            params[str(y)] = {
+                "n_cal": int(fit.sum()), "n_eval": int(ev.sum()),
+                "taus": [round(float(t), 4) for t in taus],
+            }
+
+        def block(mask: np.ndarray) -> dict:
+            raw = _quantile_metrics(z[mask], Q[mask], r[mask], scale[mask])
+            cal = _quantile_metrics(z[mask], Qc[mask], r[mask], scale[mask])
+            la = crps_rows_from_quantiles(r[mask], Q[mask] * scale[mask][:, None], LEVELS)
+            lb = crps_rows_from_quantiles(r[mask], Qc[mask] * scale[mask][:, None], LEVELS)
+            stat, pval = dm_on_dates(d.loc[mask, "ts"], la, lb, h)
+            return {
+                "n": int(mask.sum()),
+                "raw": raw,
+                "pitmap": cal,
+                "delta_crps_pct": round(100.0 * (cal["crps_r"] - raw["crps_r"]) / raw["crps_r"], 4),
+                "delta_cov90": round(cal["coverage90"] - raw["coverage90"], 4),
+                "dm_raw_vs_pitmap_stat": stat,
+                "dm_raw_vs_pitmap_p": pval,
+            }
+
+        pooled = block(ev_mask)
+        per_fold: dict[str, dict] = {}
+        for fn in sorted(d["fold"].unique().tolist()):
+            fm = ev_mask & (d["fold"].astype(str).to_numpy() == fn)
+            if fm.any():
+                per_fold[str(fn)] = block(fm)
+        per_year: dict[str, dict] = {}
+        for y in eval_years:
+            ym = year == y
+            yr_raw = _quantile_metrics(z[ym], Q[ym], r[ym], scale[ym])
+            yr_cal = _quantile_metrics(z[ym], Qc[ym], r[ym], scale[ym])
+            per_year[str(y)] = {
+                "raw": yr_raw, "pitmap": yr_cal,
+                "delta_crps_pct": round(100.0 * (yr_cal["crps_r"] - yr_raw["crps_r"]) / yr_raw["crps_r"], 4),
+                "delta_cov90": round(yr_cal["coverage90"] - yr_raw["coverage90"], 4),
+            }
+        protocols[pname] = {
+            "params_by_year": params, "pooled": pooled, "per_fold": per_fold, "per_year": per_year,
+        }
+    return {
+        "method": "pit_map (s14): tau_new = empirical quantiles of PIT at the 5 levels; applied to year Y",
+        "eval_years": eval_years,
+        "protocols": protocols,
+    }
+
+
 def _candle_block(df: pd.DataFrame, h: int) -> dict:
     res = {}
     m = (df["scale"].notna() & (df["scale"] > 0) & df["qM_50"].notna() & df["qm_50"].notna()
@@ -205,10 +310,13 @@ def _candle_block(df: pd.DataFrame, h: int) -> dict:
     return res
 
 
-def evaluate(tf: str, horizons: list[int], seed: int = 0, out_json: str | None = None) -> dict:
+def evaluate(tf: str, horizons: list[int], seed: int = 0, out_json: str | None = None,
+             pred_dir: Path | None = None) -> dict:
     out = {}
+    calib_out: dict = {}
+    pdir = Path(pred_dir) if pred_dir is not None else PRED_DIR
     for h in horizons:
-        files = sorted((PRED_DIR / tf / f"h{h}").glob(f"f*_s{seed}.parquet"))
+        files = sorted((pdir / tf / f"h{h}").glob(f"f*_s{seed}.parquet"))
         if not files:
             print("no preds for", tf, h)
             continue
@@ -222,7 +330,14 @@ def evaluate(tf: str, horizons: list[int], seed: int = 0, out_json: str | None =
         for fn, g in df.groupby("fold"):
             per_fold[fn] = {"trend": _trend_block(g, h), "return": _return_block(g, h), "candle": _candle_block(g, h)}
         pooled = {"trend": _trend_block(df, h), "return": _return_block(df, h), "candle": _candle_block(df, h)}
-        out[f"h{h}"] = {"pooled": pooled, "per_fold": per_fold}
+        calib = _calib_roll_block(df, h)
+        pooled["calib_roll"] = calib["protocols"]["y_minus_1"]["pooled"] if calib["protocols"] else {}
+        for fn in per_fold:
+            p1 = calib["protocols"].get("y_minus_1", {}).get("per_fold", {})
+            if fn in p1:
+                per_fold[fn]["calib_roll"] = p1[fn]
+        out[f"h{h}"] = {"pooled": pooled, "per_fold": per_fold, "calib_roll": calib}
+        calib_out[f"h{h}"] = calib
         print(f"\n=== {tf} h={h}  (folds={list(per_fold)})")
         t = pooled["trend"]; r = pooled["return"]; cc = pooled["candle"]
         print(f" DIR  logloss {t['dir_logloss']:.4f} vs base {t['dir_logloss_base']:.4f} | brier {t['dir_brier']:.4f} vs {t['dir_brier_base']:.4f}"
@@ -231,6 +346,14 @@ def evaluate(tf: str, horizons: list[int], seed: int = 0, out_json: str | None =
         print(f" RET  CRPS {r['crps']:.5f} vs base {r['crps_base']:.5f} (DM p={r['crps_dm_p']:.3g})"
               + (f" | GARCH {r.get('crps_garch', float('nan')):.5f} (h-GARCH stat={r.get('head_vs_garch_dm_stat', float('nan')):.2f} p={r.get('head_vs_garch_dm_p', float('nan')):.3g})" if 'crps_garch' in r else "")
               + f" | cov90 {r['coverage90']:.3f} | pinball {r['pinball_mean']:.5f} vs {r['pinball_base_mean']:.5f}")
+        if calib["protocols"]:
+            for pname, plabel in (("y_minus_1", "Y-1"), ("expanding", "EXP")):
+                cp = calib["protocols"][pname]["pooled"]
+                rr = cp["raw"]; pc = cp["pitmap"]
+                print(f" CALIB {plabel:3s} n={cp['n']} ({calib['eval_years'][0]}-{calib['eval_years'][-1]}):"
+                      f" CRPS_r {rr['crps_r']:.6f} -> {pc['crps_r']:.6f} ({cp['delta_crps_pct']:+.3f}%)"
+                      f" | cov90 {rr['coverage90']:.4f} -> {pc['coverage90']:.4f} (cov50 {rr['coverage50']:.4f} -> {pc['coverage50']:.4f})"
+                      f" | PIT dev {rr['pit_dev']:.4f} -> {pc['pit_dev']:.4f} | DM p={cp['dm_raw_vs_pitmap_p']:.3g}")
         print(f" CAND M pinball {cc['M_pinball_mean']:.6f} vs base {cc['M_pinball_base_mean']:.6f} (DM p={cc['M_dm_p']:.3g}) | cov90 {cc['M_coverage90']:.3f} vs {cc['M_coverage90_base']:.3f} | PIT ks p={cc['M_pit_uniform_p']:.3g}")
         print(f"      m pinball {cc['m_pinball_mean']:.6f} vs base {cc['m_pinball_base_mean']:.6f} (DM p={cc['m_dm_p']:.3g}) | cov90 {cc['m_coverage90']:.3f} vs {cc['m_coverage90_base']:.3f} | PIT ks p={cc['m_pit_uniform_p']:.3g}")
         if "envelope" in cc:
@@ -245,7 +368,17 @@ def evaluate(tf: str, horizons: list[int], seed: int = 0, out_json: str | None =
     out_path = Path(out_json) if out_json else REP_DIR / f"eval_{tf}.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, indent=1))
+    (REP_DIR / f"eval_calib_roll_{tf}.json").write_text(json.dumps({
+        "meta": {
+            "tf": tf, "horizons": list(horizons), "seed": seed,
+            "levels": LEVELS,
+            "protocol": "roll-forward per calendar year, two deployable variants: y_minus_1 (fit on year Y-1, primary) and expanding (fit on all years < Y, s14); raw vs pit-map",
+            "metrics": "exact CRPS_r via crps_from_quantiles, coverage90/50, PIT total-variation deviation (10 bins), DM per date raw vs pit-map",
+        },
+        "horizons": calib_out,
+    }, indent=1))
     print("\nwrote", out_path)
+    print("wrote", REP_DIR / f"eval_calib_roll_{tf}.json")
     return out
 
 
@@ -255,8 +388,10 @@ def main() -> int:
     ap.add_argument("--horizons", nargs="+", type=int, default=[1, 5, 20])
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None, help="JSON output path (default reports/eval_{tf}.json)")
+    ap.add_argument("--pred-dir", default=None, help="directory containing {tf}/h{h}/f*_s{seed}.parquet (default: out/preds)")
     args = ap.parse_args()
-    evaluate(args.tf, args.horizons, args.seed, args.out)
+    evaluate(args.tf, args.horizons, args.seed, out_json=args.out,
+             pred_dir=(Path(args.pred_dir) if args.pred_dir else None))
     return 0
 
 

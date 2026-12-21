@@ -14,6 +14,8 @@ from scipy.stats import kurtosis, norm, skew
 __all__ = [
     "pinball",
     "crps_from_samples",
+    "crps_from_quantiles",
+    "crps_rows_from_quantiles",
     "coverage",
     "pit_values",
     "brier",
@@ -76,6 +78,96 @@ def crps_from_samples(y, samples):
     mean_abs = np.mean(np.abs(s - y_flat[None, :]), axis=0)
     per_obs = np.maximum(mean_abs - half_spread, 0.0)
     return float(np.mean(per_obs))
+
+
+def _segment_pinball_integral(y, qa, qb, a, b):
+    """Exact ``int_a^b pinball_tau(y - q(tau)) dtau`` for ``q`` linear from ``qa`` to ``qb``.
+
+    ``q(tau) = qa + m * (tau - a)`` with ``m = (qb - qa) / (b - a) >= 0``; the
+    integrand is quadratic in ``tau`` on each of three cases (``y`` above the
+    segment, below the segment, or crossing it inside).
+    """
+    length = b - a
+    m = (qb - qa) / length
+    ea = y - qa
+    eb = y - qb
+    # case 1: y >= q(tau) on the whole segment -> loss = tau * (y - q)
+    c1 = a * ea * length + ea * length * length / 2.0 - a * m * length * length / 2.0 - m * length**3 / 3.0
+    # case 2: y <= q(tau) on the whole segment -> loss = (1 - tau) * (q - y)
+    big_b = -ea
+    c2 = (1.0 - a) * big_b * length + ((1.0 - a) * m - big_b) * length * length / 2.0 - m * length**3 / 3.0
+    # case 3: crossing inside the segment (ea > 0 > eb): q(tau) = y at u* = ea / m
+    with np.errstate(divide="ignore", invalid="ignore"):
+        span = np.where(m > 0, ea / m, 0.0)
+    span = np.clip(span, 0.0, length)
+    rest = length - span
+    first = a * ea * span + ea * span * span / 2.0 - a * m * span * span / 2.0 - m * span**3 / 3.0
+    second = m * (1.0 - a - span) * rest * rest / 2.0 - m * rest**3 / 3.0
+    c3 = first + second
+    return np.where(eb >= 0.0, c1, np.where(ea <= 0.0, c2, c3))
+
+
+def crps_rows_from_quantiles(y, q, levels, tail: str = "linear") -> np.ndarray:
+    """Exact per-observation CRPS of a piecewise-linear quantile forecast.
+
+    ``CRPS = 2 * int_0^1 pinball_tau(y - q(tau)) dtau`` (Gneiting & Raftery 2007), with
+    ``q(tau)`` the piecewise-linear quantile function through the forecast quantile grid
+    ``(levels, q)``. ``tail="linear"`` extrapolates the end-segment slopes to tau = 0 and
+    tau = 1; ``tail="flat"`` holds the outermost quantiles constant. Quantile crossings
+    are removed with a cumulative maximum.
+
+    Parameters
+    ----------
+    y : array-like, shape (N,)
+        Realised values.
+    q : array-like, shape (N, L) or (L,)
+        Forecast quantiles; a 1-D array is treated as a single forecast row.
+    levels : sequence of float
+        Quantile levels of the columns of ``q``, strictly increasing in (0, 1).
+    tail : {"linear", "flat"}, default "linear"
+        Tail extrapolation of the quantile function outside the outermost levels.
+
+    Returns
+    -------
+    numpy.ndarray, shape (N,)
+        CRPS per observation (non-negative).
+    """
+    y_arr = np.asarray(y, dtype=float).ravel()
+    Q = np.asarray(q, dtype=float)
+    if Q.ndim == 1:
+        Q = Q[None, :]
+    if Q.ndim != 2:
+        raise ValueError("q must be 1-D (L,) or 2-D (N, L)")
+    lv = np.asarray(levels, dtype=float).ravel()
+    if lv.size < 2 or lv.size != Q.shape[1]:
+        raise ValueError(f"q has {Q.shape[1]} columns but {lv.size} levels were given")
+    if np.any(np.diff(lv) <= 0.0) or lv[0] <= 0.0 or lv[-1] >= 1.0:
+        raise ValueError("levels must be strictly increasing inside (0, 1)")
+    if y_arr.size != Q.shape[0]:
+        raise ValueError(f"y has length {y_arr.size} but q has {Q.shape[0]} rows")
+    if not (np.all(np.isfinite(y_arr)) and np.all(np.isfinite(Q))):
+        raise ValueError("y and q must be finite")
+    if tail not in ("linear", "flat"):
+        raise ValueError("tail must be 'linear' or 'flat'")
+
+    Q = np.maximum.accumulate(Q, axis=1)
+    if tail == "linear":
+        q_lo = Q[:, 0] - (Q[:, 1] - Q[:, 0]) * (lv[0] / (lv[1] - lv[0]))
+        q_hi = Q[:, -1] + (Q[:, -1] - Q[:, -2]) * ((1.0 - lv[-1]) / (lv[-1] - lv[-2]))
+    else:
+        q_lo = Q[:, 0].copy()
+        q_hi = Q[:, -1].copy()
+    taus = np.concatenate([[0.0], lv, [1.0]])
+    Qe = np.column_stack([q_lo, Q, q_hi])
+    total = np.zeros(y_arr.size, dtype=float)
+    for j in range(taus.size - 1):
+        total += _segment_pinball_integral(y_arr, Qe[:, j], Qe[:, j + 1], float(taus[j]), float(taus[j + 1]))
+    return 2.0 * total
+
+
+def crps_from_quantiles(y, q, levels, tail: str = "linear") -> float:
+    """Mean exact CRPS of a piecewise-linear quantile forecast (see :func:`crps_rows_from_quantiles`)."""
+    return float(np.mean(crps_rows_from_quantiles(y, q, levels, tail=tail)))
 
 
 def coverage(y, lo, hi):

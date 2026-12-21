@@ -6,6 +6,8 @@ Pure numpy/scipy helpers (no state) operating on quantile forecasts:
   from a quantile grid.
 - ``scale_calibrator`` / ``apply_scale``: multiplicative spread correction around the forecast
   median, fitted by minimising mean pinball loss.
+- ``pit_map_calibrator`` / ``apply_pit_map``: distributional (PIT-map) recalibration
+  ``Q_new(tau) = Q(G^{-1}(tau))``, where ``G`` is the CDF of the out-of-sample PIT.
 - ``conformal_interval``: split-conformal additive correction of an interval's lower/upper bounds.
 
 All inputs are expected to be finite, NaN-free float arrays. Quantile matrices are shaped
@@ -23,9 +25,11 @@ from scipy import stats as st
 from .metrics import pinball
 
 __all__ = [
+    "apply_pit_map",
     "apply_scale",
     "conformal_interval",
     "pit_from_quantiles",
+    "pit_map_calibrator",
     "pit_summary",
     "scale_calibrator",
 ]
@@ -204,6 +208,108 @@ def pit_summary(y, q, levels, n_bins: int = 10) -> dict:
         "pinball": pinball_by_level,
         "mean_pinball": mean_pinball,
     }
+
+
+def _extended_quantile(Q: np.ndarray, lv: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Extend a quantile matrix with linear-tail knots at ``tau = 0`` and ``tau = 1``.
+
+    ``Q`` is first monotonised with a cumulative maximum. Returns ``(taus_ext, Qe)`` with
+    ``taus_ext = [0, lv..., 1]`` and ``Qe = [q_lo, Q..., q_hi]`` where the outer knots
+    extrapolate the end-segment slopes (same convention as ``metrics.crps_from_quantiles``
+    and ``pit_from_quantiles``).
+    """
+    Qm = np.maximum.accumulate(Q, axis=1)
+    q_lo = Qm[:, 0] - (Qm[:, 1] - Qm[:, 0]) * (lv[0] / (lv[1] - lv[0]))
+    q_hi = Qm[:, -1] + (Qm[:, -1] - Qm[:, -2]) * ((1.0 - lv[-1]) / (lv[-1] - lv[-2]))
+    taus_ext = np.concatenate([[0.0], lv, [1.0]])
+    Qe = np.maximum.accumulate(np.column_stack([q_lo, Qm, q_hi]), axis=1)
+    return taus_ext, Qe
+
+
+def pit_map_calibrator(
+    y, q, levels, n_grid: int = 5, min_samples: int = 500
+) -> np.ndarray:
+    """Fit a PIT-map recalibration on a calibration sample: empirical quantiles of the PIT.
+
+    If ``U = F_head(y)`` has CDF ``G`` under the forecast ``Q_head``, then ``G(U)`` is uniform
+    and the recalibrated quantile function is ``Q_new(tau) = Q_head(G^{-1}(tau))``. This
+    function estimates ``taus_new = G^{-1}(level_k)`` for every forecast level by taking the
+    empirical quantiles of the PIT values at the same levels (as in ``s14_pitmap.fit_map``).
+    Pass the result to :func:`apply_pit_map` to transform a quantile grid.
+
+    Parameters
+    ----------
+    y : array-like, shape (N,)
+        Realised values of the calibration sample.
+    q : array-like, shape (N, L) or (L,)
+        Forecast quantiles on the calibration sample.
+    levels : sequence of float
+        Quantile levels of the columns of ``q``, strictly increasing in (0, 1).
+    n_grid : int, default 5
+        Number of quantile knots of the map; must equal ``len(levels)`` (5 for the standard
+        five-level head, 7 for the extended tail grid).
+    min_samples : int, default 500
+        Below this calibration sample size the map is the identity (``levels`` returned
+        unchanged), matching the guard in the research script.
+
+    Returns
+    -------
+    numpy.ndarray, shape (L,)
+        Non-decreasing recalibration levels ``G^{-1}(level_k)`` in ``[0, 1]``, ready for
+        :func:`apply_pit_map`.
+    """
+    lv = _check_levels(levels)
+    Q = _as_quantile_matrix(q, lv.size)
+    y_arr = _check_y(y, Q.shape[0])
+    n_grid = int(n_grid)
+    if n_grid != lv.size:
+        raise ValueError(f"n_grid ({n_grid}) must equal the number of forecast levels ({lv.size})")
+    if y_arr.size < int(min_samples):
+        return lv.copy()
+    pit = pit_from_quantiles(y_arr, Q, lv)
+    return np.quantile(pit, lv).astype(float)
+
+
+def apply_pit_map(q, levels, taus):
+    """Map a quantile grid through the PIT transformation ``Q_new(tau) = Q_head(G^{-1}(tau))``.
+
+    ``taus`` are the recalibration levels returned by :func:`pit_map_calibrator` (or any
+    non-decreasing levels in ``[0, 1]``). The head quantile function is the piecewise-linear
+    interpolation through ``(levels, q)`` extended with linear tails to ``tau = 0`` and
+    ``tau = 1`` (7 knots for a 5-level grid).
+
+    Parameters
+    ----------
+    q : array-like, shape (N, L) or (L,)
+        Forecast quantiles of the head.
+    levels : sequence of float
+        Quantile levels of the columns of ``q``.
+    taus : array-like, shape (M,)
+        Non-decreasing recalibration levels in ``[0, 1]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Recalibrated quantiles with shape ``(N, M)`` (a 1-D ``q`` gives a 1-D ``(M,)``
+        result). Columns are non-decreasing when ``taus`` is non-decreasing.
+    """
+    lv = _check_levels(levels)
+    Q = _as_quantile_matrix(q, lv.size)
+    t = np.asarray(taus, dtype=float).ravel()
+    if t.size == 0:
+        raise ValueError("taus must not be empty")
+    if not np.all(np.isfinite(t)):
+        raise ValueError("taus must be finite")
+    if np.any(t < -1e-12) or np.any(t > 1.0 + 1e-12):
+        raise ValueError("taus must lie in [0, 1]")
+    if np.any(np.diff(t) < 0.0):
+        raise ValueError("taus must be non-decreasing")
+    t = np.clip(t, 0.0, 1.0)
+    taus_ext, Qe = _extended_quantile(Q, lv)
+    k = np.clip(np.searchsorted(taus_ext, t, side="right") - 1, 0, taus_ext.size - 2)
+    w = (t - taus_ext[k]) / (taus_ext[k + 1] - taus_ext[k])
+    out = Qe[:, k] + w[None, :] * (Qe[:, k + 1] - Qe[:, k])
+    return out[0] if np.asarray(q).ndim == 1 else out
 
 
 def apply_scale(q, levels, s: float):

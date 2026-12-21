@@ -28,6 +28,7 @@ from skuld.metrics import (  # noqa: E402
     pinball,
     pit_values,
     psr,
+    roc_auc,
 )
 
 # ---------------------------------------------------------------------------
@@ -440,3 +441,12 @@ def test_block_bootstrap_ci_custom_stat_and_ordering():
     lo, hi = block_bootstrap_ci(x, stat=np.median, block=10, n=500, seed=0)
     assert lo < hi
     assert lo <= np.median(x) <= hi
+
+
+def test_roc_auc_rank_based_with_ties():
+    y = np.array([0, 0, 1, 1])
+    p = np.array([0.1, 0.4, 0.35, 0.8])
+    assert roc_auc(y, p) == pytest.approx(0.75)
+    assert roc_auc(y, np.full(4, 0.5)) == pytest.approx(0.5)
+    assert roc_auc(y, 1.0 - p) == pytest.approx(0.25)
+    assert math.isnan(roc_auc(np.ones(4), p))

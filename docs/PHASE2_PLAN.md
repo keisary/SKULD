@@ -106,3 +106,21 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
 | `wt/exp-candles` | `wt/exp-candles` | éval jointe/ES/cohérence + baseline ATR-14 (p 0.85) + conformal (h, classe) | **mergé** (3f5e337) : ATR-14 bat la tête à h5/h20 ; conformal joint 95/95 0.88→0.898, 90/90 0.78→0.818, CRPS(R) +1–2 % |
 | `wt/exp-econ` | `wt/exp-econ` | benchmark EW, alpha/bêta/Sharpe couvert, DSR N compté, variante beta-neutralisée V1 unique pré-enregistrée | **mergé** (1a4dc9d) : V0 0.820 (alpha t 0.79, couvert roulant 0.086, DSR@173 0.51) ; V1 −0.330 (alpha t −1.05) **échoue** ; EW 0.874 bat V0 |
 | `wt/exp-direction` | `wt/exp-direction` | prior π (A1), régularisation sans `code` (A2), cibles CS tous folds (A6) | **mergé + résultats** (57813f8) : prior π bat la tête h5 (−0.0010 nat) h20 (−0.0031) ; reg h1 +0.0003 (AUC 0.534) ; IC CS 0.036 (t 5.7) h5, 0.052 (t 4.4) h20, tous folds > 0 |
+
+## 8. Vague C (nuit du 21/12) — portefeuilles neutralisés bêta + classes (`docs/EXP_PORTFOLIO_V2.md`)
+
+- Idée : le signal cross-sectionnel (IC 0.036–0.052) est masqué par le bêta marché et les paris de
+  classe ; neutraliser par **projection de norme minimale** hors de {1, β, dummies de classe}
+  (`evalp.project_weights`, `run_weight_portfolio`), au lieu de diviser par β (V1, échec).
+- 8 variantes pré-enregistrées (N = 175 + 8 = 183), univers pré-2016 ≤ 15 bps (59 noms, toutes
+  classes), grille jours ouvrés h=5, coûts spreads pré-2016, critère alpha t>2 & Sharpe couvert>0.5.
+- **P1** (score CS, proj β+classes) : Sharpe **1.676** (t 4.73), bêta −0.005, **alpha t 4.64**,
+  Sharpe couvert **1.692**, DSR@183 0.999, maxDD −2.5 %, vol 1.9 %, 11/11 années positives.
+- **P3** (score v0, proj β+classes) : Sharpe **1.665** (t 5.15), alpha t **5.37**, couvert 1.740 ;
+  seed 1 : 1.813 ; **ensemble seeds 0+1 : 1.978** (alpha t 6.30). Le levier est la neutralité de
+  classe (proj β seul : 0.78–1.18 pour v0/cs).
+- Robustesse : null permutation max −0.45 (obs 1.68), coûts ×2 1.40 / ×3 1.13, sensibilité
+  q/h/hl/lookback/clip 1.05–1.92, attribution fx_cross ~75 %, index ~20 %.
+- Limites : score CS seed 0 seulement ; P1/P3 scores corrélés ; concentration fx_cross ; pas de
+  SPA ; pas de slippage ; DSR empirique non recalculé pour cette famille.
+- Commits : `aead7fc`, `aa4e896`, `3725e6e`, `86d71e8`, `268ce02` (mergés dans phase2, 178 tests).

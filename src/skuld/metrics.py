@@ -278,8 +278,13 @@ def psr(returns, sr_bench=0.0):
     return float(norm.cdf(z))
 
 
-def deflated_sharpe_ratio(returns, n_trials):
-    """Deflated Sharpe ratio: PSR with E[max SR] under the null as benchmark."""
+def deflated_sharpe_ratio(returns, n_trials, sr_sd=None):
+    """Deflated Sharpe ratio: PSR with E[max SR] under the null as benchmark.
+
+    ``sr_sd`` is the per-period cross-trial standard deviation of the Sharpe ratio.
+    Default (None) uses the iid null sqrt(1 / (n - 1)); pass an empirical estimate
+    to widen the benchmark when the trial family has heterogeneous Sharpe ratios.
+    """
     r = np.asarray(returns, dtype=float).ravel()
     n = r.size
     if n < 3:
@@ -294,7 +299,8 @@ def deflated_sharpe_ratio(returns, n_trials):
         n_f = float(n_trials)
         z1 = norm.ppf(1.0 - 1.0 / n_f)
         z2 = norm.ppf(1.0 - 1.0 / (n_f * math.e))
-        expected_max = math.sqrt(1.0 / (n - 1.0)) * ((1.0 - gamma) * z1 + gamma * z2)
+        sd = math.sqrt(1.0 / (n - 1.0)) if sr_sd is None else float(sr_sd)
+        expected_max = sd * ((1.0 - gamma) * z1 + gamma * z2)
         sr_bench = float(expected_max)
     return psr(r, sr_bench=sr_bench)
 

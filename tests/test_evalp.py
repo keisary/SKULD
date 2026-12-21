@@ -167,3 +167,172 @@ def test_summarize_smoke():
     assert out["n_periods"] == len(idx)
     assert np.isfinite(out["sharpe"]) and np.isfinite(out["t_hac"])
     assert set(out["fold_sharpe"]) == {"f1", "f2", "f3", "f4", "f5"}
+
+
+def test_ew_benchmark_equal_weights_exact_pnl_and_costs(tmp_path):
+    closes = {
+        "A": [100.0] * 5 + [110.0] * 7,   # +10 % in period 1, flat after
+        "B": [100.0] * 12,
+        "C": [100.0] * 5 + [95.0] * 7,    # -5 % in period 1
+        "D": [100.0] * 5 + [120.0] * 7,   # +20 % in period 1
+    }
+    dates = _toy_panel(tmp_path, closes)
+    reb = evalp.rebalance_dates(dates, 5)
+    pret = evalp.period_returns(tmp_path, list(closes), reb)
+    universe = pd.DataFrame({"ts": list(dates[[0, 5, 10]]) * 4,
+                             "code": sorted(closes) * 3})
+    pnl, detail = evalp.ew_benchmark(universe, pret, spreads={c: 10.0 for c in closes})
+    # equal weights 1/4 at each date
+    assert detail.groupby("ts")["w"].sum().tolist() == pytest.approx([1.0, 1.0])
+    assert (detail["w"] == 0.25).all()
+    # period 1 gross = mean(0.10, 0, -0.05, 0.20) = 0.0625; entry turnover 1 -> cost 5e-4
+    assert pnl.iloc[0] == pytest.approx(0.0625 - 5e-4, rel=1e-12)
+    # period 2: returns 0, weights unchanged -> turnover 0, cost 0
+    assert pnl.iloc[1] == pytest.approx(0.0, abs=1e-12)
+    turns = detail.groupby("ts")["turn"].sum()
+    assert turns.iloc[0] == pytest.approx(1.0)
+    assert turns.iloc[1] == pytest.approx(0.0)
+
+    # cost_mult scales the entry cost; changing N charges the rebalancing turnover
+    pnl2, _ = evalp.ew_benchmark(universe, pret, spreads={c: 10.0 for c in closes}, cost_mult=2.0)
+    assert pnl2.iloc[0] == pytest.approx(0.0625 - 1e-3, rel=1e-12)
+    uni_small = universe[~((universe["ts"] == dates[5]) & (universe["code"] == "B"))]
+    _p3, d3 = evalp.ew_benchmark(uni_small, pret, spreads={c: 10.0 for c in closes})
+    turns3 = d3.groupby("ts")["turn"].sum()
+    assert turns3.iloc[1] > 0.0
+
+
+def test_hac_ols_recovers_synthetic_alpha_beta_and_matches_manual_lag0():
+    rng = np.random.default_rng(21)
+    n = 300
+    x = rng.normal(0.0004, 0.01, n)
+    eps = rng.normal(0.0, 0.003, n)
+    y = 0.0005 + 1.7 * x + eps
+    res = evalp.hac_ols(y, x, lag=0)
+    ols = np.polyfit(x, y, 1)
+    assert res["beta"] == pytest.approx(ols[0], rel=1e-10)
+    assert res["alpha"] == pytest.approx(ols[1], rel=1e-10)
+    # manual HAC(lag=0) t-stat for alpha
+    X = np.column_stack([np.ones(n), x])
+    xtx_inv = np.linalg.inv(X.T @ X)
+    b = xtx_inv @ (X.T @ y)
+    r = y - X @ b
+    S = X * r[:, None]
+    V = xtx_inv @ (S.T @ S) @ xtx_inv
+    assert res["t_alpha"] == pytest.approx(float(b[0] / np.sqrt(V[0, 0])), rel=1e-10)
+    assert res["t_beta"] == pytest.approx(float(b[1] / np.sqrt(V[1, 1])), rel=1e-10)
+    assert res["t_alpha"] > 5.0 and res["t_beta"] > 20.0
+    assert 0.0 <= res["r2"] <= 1.0
+    res4 = evalp.hac_ols(y, x, lag=4)
+    assert res4["beta"] == pytest.approx(res["beta"], rel=1e-12)
+    assert np.isfinite(res4["t_alpha"]) and np.isfinite(res4["t_beta"])
+    # constant series -> degenerate but finite output
+    deg = evalp.hac_ols([1.0, 1.0, 1.0], [1.0, 2.0, 3.0], lag=0)
+    assert deg["n"] == 3 and deg["beta"] == pytest.approx(0.0, abs=1e-12)
+
+
+def test_regression_diagnostics_alpha_beta_and_rolling_hedge():
+    rng = np.random.default_rng(22)
+    n = 240
+    idx = pd.bdate_range("2016-01-04", periods=n, freq="5B", tz="UTC")
+    bench = pd.Series(rng.normal(0.0004, 0.01, n), index=idx)
+    strat = pd.Series(0.0003 + 1.5 * bench.to_numpy() + rng.normal(0.0, 0.002, n), index=idx)
+    diag = evalp.regression_diagnostics(strat, bench, h=5, min_periods=26)
+    assert diag["n"] == n
+    assert diag["beta"] == pytest.approx(1.5, abs=0.15)
+    assert diag["alpha"] == pytest.approx(0.0003, abs=0.0002)
+    assert diag["t_alpha"] > 2.0
+    hr = diag["hedged_rolling"]
+    assert hr["n_periods"] == n - 26
+    assert 1.2 < hr["beta_rolling_mean"] < 1.8
+    # hedging removes most of the market beta -> hedged Sharpe much larger than raw
+    raw_sharpe = strat.mean() / strat.std(ddof=1) * math.sqrt(252.0 / 5.0)
+    assert hr["sharpe"] > raw_sharpe
+    assert set(diag["by_fold"]) == {"f1", "f2", "f3", "f4", "f5"}
+    assert diag["hedged_fullsample"]["n_periods"] == n
+
+
+def test_beta_neutral_weights_zero_sum_zero_beta_and_support():
+    ts = pd.Timestamp("2024-01-08", tz="UTC")
+    codes = [f"C{i}" for i in range(10)]
+    scores = pd.DataFrame({
+        "ts": ts, "code": codes,
+        "score": np.linspace(-0.5, 0.5, 10),
+        "scale": 0.01,
+        "beta": np.array([0.05, -0.2, 0.8, 1.2, 2.0, 0.3, 1.0, 1.5, -0.5, 2.5]),
+    })
+    w = evalp.build_weights(scores, q=0.2, weight_mode="beta_neutral", min_names=10, beta_clip=0.1)
+    # q=0.2 -> k=2 per side -> support only the 4 selected names
+    assert (w["w"].abs() > 1e-12).sum() == 4
+    b_raw = scores.set_index("code")["beta"]
+    b_clip = np.where(np.abs(b_raw) < 0.1, np.sign(b_raw) * 0.1, b_raw)
+    b_clip = pd.Series(b_clip, index=b_raw.index).replace(0.0, 0.1)
+    wm = w.set_index("code")["w"]
+    assert wm.sum() == pytest.approx(0.0, abs=1e-12)
+    assert wm.abs().sum() == pytest.approx(1.0, abs=1e-12)
+    assert float((wm * b_clip.reindex(wm.index)).sum()) == pytest.approx(0.0, abs=1e-12)
+    # with all betas equal the beta-neutral weights equal the inv-vol weights
+    scores_eq = scores.assign(beta=1.0)
+    w_eq = evalp.build_weights(scores_eq, q=0.2, weight_mode="beta_neutral", min_names=10)
+    w_v0 = evalp.build_weights(scores.assign(beta=1.0), q=0.2, weight_mode="invvol", min_names=10)
+    assert w_eq["w"].to_numpy() == pytest.approx(w_v0["w"].to_numpy(), rel=1e-12)
+    # clip: a beta of 0 is floored to +0.1, never divides by zero
+    s0 = scores.assign(beta=0.0)
+    w0 = evalp.build_weights(s0, q=0.2, weight_mode="beta_neutral", min_names=10)
+    assert np.isfinite(w0["w"]).all()
+
+
+def test_estimate_daily_betas_and_beta_neutral_pnl_zero_on_toy(tmp_path):
+    # 6 instruments whose daily returns are b_i * f_t: betas on the EW market are b_i / mean(b)
+    b_true = np.array([0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+    codes = ["A", "B", "C", "D", "E", "F"]
+    dates = pd.bdate_range("2020-01-06", periods=36, tz="UTC")
+    f = np.zeros(36)
+    f[1:30] = np.where(np.arange(1, 30) % 2 == 0, 0.01, -0.01)  # 29 daily returns before t
+    closes = {}
+    for b, c in zip(b_true, codes):
+        px = np.empty(36)
+        px[0] = 100.0
+        for t in range(1, 36):
+            px[t] = px[t - 1] * (1.0 + b * f[t])
+        px[30:] = px[29] * (1.0 + b * 0.05)  # period t=dates[29] -> dates[30]: r_i = b_i * 5 %
+        closes[c] = px
+    for c, px in closes.items():
+        pd.DataFrame({"ts": dates, "close": px}).to_parquet(tmp_path / f"{c}.parquet")
+    rets, mkt = evalp.daily_market_returns(tmp_path)
+    t = dates[29]
+    betas = evalp.estimate_daily_betas(tmp_path, codes, [t], lookback=30, min_obs=10, beta_clip=0.1,
+                                       rets=rets, mkt=mkt)
+    bt = betas.set_index("code")["beta"]
+    expected = b_true / b_true.mean()
+    assert bt.reindex(codes).to_numpy() == pytest.approx(expected, rel=1e-8)
+
+    scores = pd.DataFrame({"ts": [t] * 6, "code": codes, "score": [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5],
+                           "scale": [0.01] * 6})
+    scores = scores.merge(betas, on=["ts", "code"], how="left")
+    reb = [dates[29], dates[30]]
+    pret = evalp.period_returns(tmp_path, codes, reb)
+    pnl1, _d1 = evalp.run_cs_portfolio(scores, pret, q=0.34, weight_mode="beta_neutral",
+                                       spreads=None, min_names=4)
+    # neutralised portfolio has zero beta on the toy factor -> zero P&L
+    assert float(pnl1.iloc[0]) == pytest.approx(0.0, abs=1e-10)
+    pnl0, _d0 = evalp.run_cs_portfolio(scores, pret, q=0.34, weight_mode="invvol",
+                                       spreads=None, min_names=4)
+    assert abs(float(pnl0.iloc[0])) > 1e-3
+
+
+def test_summarize_dsr_counted_and_empirical():
+    rng = np.random.default_rng(23)
+    idx = pd.bdate_range("2016-01-04", periods=600, freq="5B", tz="UTC")
+    pnl = pd.Series(rng.normal(0.0006, 0.004, len(idx)), index=idx)
+    sd = 0.0454  # > iid null sqrt(1/599) = 0.0409
+    out = evalp.summarize(pnl, h=5, n_trials=175, sr_sd=sd)
+    assert out["n_trials"] == 175
+    assert 0.0 <= out["dsr_counted"] <= 1.0
+    assert out["dsr_counted"] < out["dsr30"]
+    assert out["dsr_counted_emp"] < out["dsr_counted"]
+    assert out["empirical_sr_sd"] == pytest.approx(sd)
+    # larger trial count -> lower DSR
+    out2 = evalp.summarize(pnl, h=5, n_trials=300, sr_sd=sd)
+    assert out2["dsr_counted"] < out["dsr_counted"]
+    assert evalp.N_TRIALS_AUDIT == 173

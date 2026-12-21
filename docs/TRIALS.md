@@ -1,0 +1,32 @@
+# Registre des essais évalués (multiplicité / DSR)
+
+Comptage de référence pour la DSR (`--n-trials` dans `scripts/eval_clean.py` et
+`scripts/exp_econ_v2.py`). Source : audit `docs/research/eval_audit.md` §2 ligne 6, §3 et
+`D:/SKULD/_scratch/research_eval/s04_out.txt` §7 (« TOTAL distinct variants in these reports: 173 »),
+vérifié sur les JSON de `reports/`.
+
+| famille | fichier / clé | variantes |
+|---|---|---:|
+| `econ_1d` | `reports/econ_1d.json` — 31 lignes × h ∈ {1, 5, 20} | 93 |
+| `econ_xsec` | `reports/econ_xsec_1d.json` — 5 cellules × h ∈ {1, 5, 20} | 15 |
+| `xsec_variants` | `reports/xsec_variants_1d.json` — 10 variantes × h ∈ {5, 20} | 20 |
+| `meta_label` | `reports/meta_label_1d.json` — `results` (3 h × 4 seuils × 2 top_fracs × 2 règles, 45 résultats) | 45 |
+| **Total audit** | | **173** |
+| `V0` (référence) + `V1` (bêta-neutre) | déclarées dans `docs/EXP_ECON_V2.md` / `reports/exp_econ_v2_1d.json` | 2 |
+| **Total compté (wt/exp-econ)** | | **175** |
+
+## Variance inter-essais empirique
+
+`deflated_sharpe_ratio(..., sr_sd=...)` accepte l'écart-type par période des SR entre essais.
+Pour la famille h=5 (46 variantes à Sharpe fini : `econ_1d` + `xsec_variants` + `econ_xsec`),
+`scripts/eval_clean.py::empirical_sr_sd` mesure 0,0454 par période, contre 0,0419 pour le null
+iid `sqrt(1/(n-1))` à n=571 (même calcul que s06 §C : E[max SR] ann. 0,808 → 0,877 ; DSR 0,617 →
+0,535 sur le run 0,907). Les deux DSR sont publiés : `dsr_counted` (sd iid) et `dsr_counted_emp`
+(sd empirique).
+
+## Règle
+
+Toute nouvelle variante évaluée (y compris V0 et V1, déjà comptées ici) s'ajoute au tableau et
+incrémente N ; le DSR ne doit jamais être rapporté avec un N inférieur au nombre d'essais
+réellement évalués. Les chiffres publiés avant ce registre (DSR à 15/30/50) sont conservés dans
+les JSON pour comparaison mais ne sont pas le chiffre de référence.

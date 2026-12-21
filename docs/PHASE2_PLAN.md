@@ -135,3 +135,14 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
 - Décision : sortie barrière SR 0.79 (t 2.85) h5 vs close-à-close 0.28 ; h20 : 0.57 vs 1.08 ; règle
   TS θ=0.1 : 0.51 / 0.02. Aucun passage de critère ; score TB < score CS vague C.
 - N compté : **187** (`docs/TRIALS.md`). Commits `fe5c573`, `a3cec1c`, `9d476c3` (184 tests).
+
+## 10. Vague A1 (module A) — volatilité (`docs/EXP_VOL_V2.md`, merge `22c3b2d`)
+
+- `src/skuld/volmodels.py` : `har_design` (HAR-RV+levier+range), `forward_variance`, `fit_ols`,
+  `gjr_sigma_path` (GJR-GARCH(1,1)-t, arch p=1 o=1 q=1), `gjr_horizon_sigma` (agrégation h-jours
+  stable) ; 5 tests.
+- `scripts/exp_vol.py` (2 min) : tête rendement 0.01427/0.02888 ; GARCH recal 0.01373/0.02777 ;
+  **combo HAR×GJR 0.012878/0.025916** (QLIKE 0.615/0.428 vs rv20 0.846/0.653), couv 0.871/0.891
+  → 0.898/0.905 après calibrage. HAR seul : meilleur QLIKE h20 (0.500) mais sous-dispersé.
+- Prochaine étape : intégrer σ_combo dans le pipeline v3 (échelle des quantiles t5, barrières,
+  sizing) et réévaluer les modules B/D sur cette échelle.

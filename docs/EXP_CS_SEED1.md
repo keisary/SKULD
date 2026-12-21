@@ -43,13 +43,11 @@ seed 0. Question : **survit-il au seed 1, et l'ensemble {0,1} améliore-t-il ?**
   {0,1} remonte (Sharpe 1.540, couvert 1.601) avec le turnover le plus bas (0.48). Folds h5 : seed 1
   — 0.71 / 0.54 / 2.11 / 0.89 / 2.42 (5/5 positifs) ; ensemble — 0.35 / 0.28 / 2.39 / 1.50 / 2.57.
   Années : seed 1 positive 11/11 ; ensemble 10/11 (2017 −0.08 %).
-- Accord inter-seeds (Spearman moyen/jour des scores bruts, `seed_agreement`) : `cs` 0.71, `v0` 0.66 —
-  mêmes features/folds, seeds non indépendants.
+- Accord inter-seeds (Spearman moyen/jour des scores bruts, `seed_agreement`) : `cs` 0.71, `v0` 0.66 — seeds non indépendants.
 
 ## 4. Limites
 
-- 2 seeds seulement, très corrélés (0.66–0.71) : l'ensemble est un averaging de modèles similaires ;
-  v0 (P3) reste le meilleur score (1.81–1.98) et reste corrélé à `cs`.
+- 2 seeds seulement, très corrélés (0.66–0.71) : averaging de modèles similaires ; v0 (P3) reste supérieur (1.81–1.98) et corrélé à `cs`.
 - h = 20 : l'ensemble (1.257) ne bat pas le seed 0 (1.374) — l'apport du seed 1 est surtout en h5.
 - Null de permutation non rejoué pour seed 1 / ensemble (seed 0 : max −0.42) ; pas de SPA.
 

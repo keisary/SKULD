@@ -124,3 +124,14 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
 - Limites : score CS seed 0 seulement ; P1/P3 scores corrélés ; concentration fx_cross ; pas de
   SPA ; pas de slippage ; DSR empirique non recalculé pour cette famille.
 - Commits : `aead7fc`, `aa4e896`, `3725e6e`, `86d71e8`, `268ce02` (mergés dans phase2, 178 tests).
+
+## 9. Vague D (module D v1) — course de barrières & temps de touche (`docs/EXP_BARRIER_V2.md`)
+
+- `src/skuld/barriers.py` : labels `side` (+1/−1/0/−2), `tau` (temps de touche), payoffs de sortie
+  barrière ; cohérence avec `tb_h{h}` 99.92 %. Tests : `tests/test_barriers.py`.
+- Probabilité de course (P haut avant bas | décidée) depuis les probas TB existantes : AUC 0.534 (h5) /
+  0.530 (h20), Brier skill −0.0035 / −0.0047, ECE 0.032 / 0.030 (surconfiant) → **à recalibrer**.
+- Temps de touche : moyenne 2.82 (h5) / 9.86 (h20) ; modèle Huber MAE +3.5 % / +2.5 % vs constante.
+- Décision : sortie barrière SR 0.79 (t 2.85) h5 vs close-à-close 0.28 ; h20 : 0.57 vs 1.08 ; règle
+  TS θ=0.1 : 0.51 / 0.02. Aucun passage de critère ; score TB < score CS vague C.
+- N compté : **187** (`docs/TRIALS.md`). Commits `fe5c573`, `a3cec1c`, `9d476c3` (184 tests).

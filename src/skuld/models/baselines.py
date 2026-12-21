@@ -74,8 +74,9 @@ def garch_sigma_path(train_r: np.ndarray, test_r: np.ndarray) -> tuple[np.ndarra
         if not (np.isfinite(omega) and np.isfinite(alpha) and np.isfinite(beta) and np.isfinite(nu)):
             raise ValueError("non-finite GARCH params")
         nu = float(min(max(nu, 2.5), 60.0))
-        cond = res.conditional_volatility
-        prev_var = float(cond.iloc[-1]) ** 2
+        # arch >= 8 returns conditional_volatility as a plain ndarray (no .iloc); v7 returns a Series.
+        cond = np.asarray(res.conditional_volatility, dtype="float64")
+        prev_var = float(cond[-1]) ** 2
         prev_r = float(train_r[-1]) * 100.0
         sig = np.empty(len(test_r), dtype="float64")
         for i, r in enumerate(test_r * 100.0):

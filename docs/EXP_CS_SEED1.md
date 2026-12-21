@@ -41,9 +41,9 @@ n'existait qu'en seed 0. Question : **survit-il au seed 1, et l'ensemble {0,1} a
   turn 0.50), P3 v0 seed 1 (1.813, t 6.17, alpha t 6.02), ensemble v0 (1.978, t 6.34, alpha t 6.30,
   couvert 1.968) — le pipeline est identique à la vague C.
 - **P1 seed 1 passe le critère pré-enregistré** (alpha t 4.10 > 2, couvert 1.486 > 0.5) ; l'ensemble
-  {0,1} remonte (Sharpe 1.540, couvert 1.601) avec le turnover le plus bas (0.48).
-- Folds h5 : seed 1 — 0.71 / 0.54 / 2.11 / 0.89 / 2.42 (5/5 positifs) ; ensemble — 0.35 / 0.28 /
-  2.39 / 1.50 / 2.57 (5/5). Années : seed 1 positive 11/11 ; ensemble 10/11 (2017 −0.08 %).
+  {0,1} remonte (Sharpe 1.540, couvert 1.601) avec le turnover le plus bas (0.48). Folds h5 : seed 1
+  — 0.71 / 0.54 / 2.11 / 0.89 / 2.42 (5/5 positifs) ; ensemble — 0.35 / 0.28 / 2.39 / 1.50 / 2.57.
+  Années : seed 1 positive 11/11 ; ensemble 10/11 (2017 −0.08 %).
 - Accord inter-seeds (Spearman moyen/jour des scores bruts, `seed_agreement`) : `cs` 0.71, `v0` 0.66 —
   mêmes features/folds, seeds non indépendants.
 
@@ -59,6 +59,5 @@ n'existait qu'en seed 0. Question : **survit-il au seed 1, et l'ensemble {0,1} a
 **P1 se réplique en seed 1** (Sharpe 1.397, t_hac 4.09, alpha t 4.10, couvert 1.486, DSR@189 0.980,
 5/5 folds positifs) et **l'ensemble {0,1} consolide** (Sharpe 1.540, alpha t 4.46, couvert 1.601,
 DSR 0.995, turnover 0.48). Le signal CS n'est pas un artefact du RNG du seed 0 ; le score v0 reste
-supérieur en valeur absolue (1.813 seed 1, 1.978 ensemble — répliqués à l'identique).
-
-Commandes : `run_heads.py … --seeds 1 --only-cs --out-dir out/preds_v2_s1` · `scripts/exp_cs_seed1.py` · `pytest tests -p no:warnings` (189 OK).
+supérieur en valeur absolue (1.813 seed 1, 1.978 ensemble). Commandes : `run_heads.py --seeds 1
+--only-cs --out-dir out/preds_v2_s1` · `scripts/exp_cs_seed1.py` · `pytest tests` (189 OK).

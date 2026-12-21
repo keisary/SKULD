@@ -63,9 +63,7 @@ cite le fichier produit par un script de `_scratch/research_dir/` ; commandes en
   0.30-0.44 % à l'échelle quotidienne est dans ces bornes.
 - Krauss, Do & Huck (2017, EJOR 259(2)) : direction **cross-sectionnelle** quotidienne (battre la médiane du jour, pas zéro), accuracy 54-55 %, 0.45 %/jour brut → 0.25
   %/jour net — le meilleur cas publié en daily, et il est relatif.
-- FX : Meese & Rogoff (1983) — la marche aléatoire reste la référence à 1-12 mois ; « Virtue or Mirage? Complexity in Exchange Rate Prediction » (Fed FEDS 2025-089) :
-  accuracy directionnelle « à peine au-dessus de 50 % » à horizon trimestriel. Benchmark récent sans fuite (MDPI MAKE 8(11), 2026, 3 910 séances 2022-2025, next-day) :
-  AUC 0.43-0.55 pour les réseaux, aucun ne bat la régression logistique ni la persistance ; « 52-55 % d'accuracy n'est pas en soi une preuve d'edge exploitable ».
+- FX : Meese & Rogoff (1983) — la marche aléatoire reste la référence à 1-12 mois ; « Virtue or Mirage? Complexity in Exchange Rate Prediction » (Fed FEDS 2025-089) rapporte une accuracy directionnelle un peu au-dessus de 50 % à horizon trimestriel. Benchmark récent sans fuite (MDPI MAKE 8(11), 2026, 3 910 séances 2022-2025, next-day) : AUC 0.43-0.55 pour les réseaux, aucun ne bat la régression logistique ni la persistance ; les auteurs concluent que 52-55 % d'accuracy n'est pas en soi une preuve d'edge exploitable.
 → Viser AUC ≥ 0.55 en direction absolue quotidienne depuis OHLCV seul est hors des bornes publiées. 0.53 est le plafond réaliste ; nous y sommes.
 
 ## 3. Variantes mesurées sur les 5 folds (exp_direction.py, blend.py)
@@ -81,15 +79,14 @@ cite le fichier produit par un script de `_scratch/research_dir/` ; commandes en
 | offset de dérive w=1 | +0.00176 / 0.5333 | +0.00014 / 0.5247 | +0.00123 / 0.5365 |
 | dérive seule `pi` (k=1000) | +0.00033 / 0.5144 | +0.00138 / 0.5267 | +0.00305 / 0.5364 |
 
-- v3 et v4 battent v0 de +0.00029 et +0.00061 nat à h=1 (t NW quotidien +2.4 chacun) mais v4 retombe à h=5 ; à h=20 tout est négatif (f4 2022-23 : −0.0128 pour v3).
-  Aucune variante ne bouge l'AUC au-delà de 0.5342 : les gains de log-loss viennent de la calibration, pas du classement.
+- v3 et v4 battent v0 de +0.00029 et +0.00061 nat à h=1 (t NW quotidien +2.4 chacun) mais v4 retombe à h=5 ; à h=20 tout est négatif (f4 2022-23 : −0.0128 pour v3). Aucune variante ne dépasse AUC 0.5342 à h=1 ni 0.525 à h=5 (le prior seul fait 0.5364 à h=20) : les gains de log-loss conditionnels viennent de la calibration, pas du classement.
 - v2 (relabelliser par la dérive) échoue partout, même à h=20 : on retire au modèle l'information qu'il utilisait, et le remappage `p_ex si dérive>0 sinon 1−p_ex` est
   fragile → la dérive doit être un **prior**, pas une cible. Avec le prior (offset), la tête monte à AUC 0.5365 à h=20 mais reste sous le prior seul (+0.00123 vs
   +0.00305) : son conditionnel est du bruit qui dégrade le prior.
 
 ## 4. Approches classées
 
-Critère de succès : log-loss poolé < base sur ≥ 4/5 folds **et** gain ≥ +0.003 nat (≈ 1.6× l'actuel) ou AUC ≥ 0.54, sans dégrader h=5/20. P = probabilité d'atteindre ce critère.
+Critère de succès : log-loss poolé < base sur ≥ 4/5 folds **et** gain ≥ +0.003 nat (≈ 1.6× l'actuel) ou AUC ≥ 0.54, sans dégrader h=5/20. P = probabilité que l'effet tienne sur des données futures (les chiffres du §3 sont mesurés sur les mêmes 5 folds).
 
 ### A1 — Prior de dérive par instrument ; pas de tête conditionnelle à h≥5 (P 0.55 à h=20, 0.40 à h=5)
 - **Hyp.** : à h≥5 le composant prédictible de `dir_h` est le taux de base de l'instrument ; la tête le réapprend moins bien que `pi`. **Changement** : modèle + horizon

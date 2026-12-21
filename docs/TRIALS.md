@@ -17,6 +17,8 @@ vérifié sur les JSON de `reports/`.
 | Vague C (wt/exp-portfolio) | `docs/EXP_PORTFOLIO_V2.md`, `reports/exp_portfolio_v2.json` — P1..P8 | 8 |
 | Vague D (wt/exp-barrier) | `docs/EXP_BARRIER_V2.md` — port_barrier h5, h20 ; ts_rule h5 θ=0.1, h20 θ=0.1 | 4 |
 | **Total compté (vague D)** | | **187** |
+| Réplication CS seed 1 (wt/exp-cs-seed1) | `docs/EXP_CS_SEED1.md`, `reports/exp_cs_seed1.json` — P1 (`cs`/`proj_beta_cls`) seed 1 h5 et ensemble seeds {0,1} h5 ; les h=20 (s0, s1, ensemble) et les contrôles v0 (P3 seed 1 / ensemble, déjà publiés dans `reports/robustness_portfolio_v2.json`) ne sont pas recomptés | 2 |
+| **Total compté (réplication CS seed 1)** | | **189** |
 
 ## Variance inter-essais empirique
 

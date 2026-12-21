@@ -10,11 +10,14 @@ alpha t 4.64, Sharpe couvert 1.692, DSR@183 0.999).
 
 | étape | état | détail |
 |---|---|---|
-| 0. lecture code + sonde parquet | FAIT | `_scratch/probe_preds.py` : preds_v2 s0 = 5 folds × (h5, h20), 63 colonnes, `mu_z_cs`/`p_dir_cs` non nuls ; base seed 1 (`out/preds/1d`, s1) déjà présente → seul le CS seed 1 manque |
-| 1. `scripts/run_heads.py` : ajout du flag `--only-cs` | FAIT | n'entraîne que `p_dir_cs`, `mu_z_cs`, `qz_cs_*` (schéma preds_v2) ; comportement par défaut inchangé |
-| 2. entraînement CS seed 1 (h5, h20, 5 folds) → `out/preds_v2_s1` | EN COURS | commande ci-dessous |
-| 3. `scripts/exp_cs_seed1.py` + `reports/exp_cs_seed1.json` | À FAIRE | seed 1 seul + ensemble {0,1}, h=5 et h=20 |
-| 4. `docs/TRIALS.md` (N 187→189), `docs/EXP_CS_SEED1.md` | À FAIRE | |
+| 0. lecture code + sonde parquet | FAIT | `_scratch/probe_preds.py` : preds_v2 s0 = 5 folds × (h5, h20), 63 colonnes, `mu_z_cs`/`p_dir_cs` non nuls ; base seed 1 (`out/preds/1d`, s1) déjà présente → seul le CS seed 1 manquait |
+| 1. `scripts/run_heads.py` : ajout du flag `--only-cs` | FAIT | n'entraîne que `p_dir_cs`, `mu_z_cs`, `qz_cs_*` (schéma preds_v2) ; comportement par défaut inchangé, 189 tests OK |
+| 2. entraînement CS seed 1 (h5, h20, 5 folds) → `out/preds_v2_s1` | FAIT | 10/10 tâches ok (log `out/run_heads_cs_s1.log`), mêmes clés que le seed 0 |
+| 3. `scripts/exp_cs_seed1.py` + `reports/exp_cs_seed1.json` | FAIT | réplication seed 0 exacte (1.676) ; P1 seed 1 SR 1.397 (alpha t 4.10, couvert 1.486, DSR@189 0.980) ; ensemble {0,1} SR 1.540 (alpha t 4.46, couvert 1.601, DSR 0.995) ; h5+h20, contrôles v0 répliqués (1.813 / 1.978) |
+| 4. `docs/TRIALS.md` (N 187→189), `docs/EXP_CS_SEED1.md` | FAIT | commit final de la branche |
+
+TERMINÉ — branche prête pour le merge par l'orchestrateur (pas de push, pas de merge).
+Résultats détaillés : `docs/EXP_CS_SEED1.md`, `reports/exp_cs_seed1.json`.
 
 ## Commande pour reprendre
 

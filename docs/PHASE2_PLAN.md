@@ -160,3 +160,11 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
 - pinball M : 0.003700 (h5) / 0.007780 (h20) vs tête 0.004102/0.008730, ATR-14 0.004200/0.008866
   (5/5 folds gagnent) ; joint 90/90 0.8210/0.8148 (nom. 0.81), 95/95 0.9001/0.8929 (nom. 0.9025) ;
   conformal testé → dégrade → non retenu.
+
+## 13. Vague 2 — CS seed 1, SPA/slippage, régime (merges `1030bfb`, `5810dc6`, `b4ec1a4`, N=189)
+
+- CS seed 1 : P1 h5 SR 1.397 (t 4.09, alpha t 4.10, couvert 1.486, DSR@189 0.980) ; ensemble {0,1}
+  SR 1.540 (t 4.41, alpha t 4.46, couvert 1.601, DSR 0.995) ; h20 seed 1 1.168 / ensemble 1.257.
+- SPA/RC : vs 0 p≤0.001 ; vs EW excès moyen négatif (RC p 0.928, SPA 1.0) → dominance risquée-ajustée
+  seulement. Slippage 2 bps/côté : P1 1.411 (DSR 0.982), P3 1.364 (DSR 0.973).
+- Régime : P&L indépendant du régime ; IC plus fort en vol/dispersion haute ; aucune porte retenue.

@@ -146,3 +146,17 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
   → 0.898/0.905 après calibrage. HAR seul : meilleur QLIKE h20 (0.500) mais sous-dispersé.
 - Prochaine étape : intégrer σ_combo dans le pipeline v3 (échelle des quantiles t5, barrières,
   sizing) et réévaluer les modules B/D sur cette échelle.
+
+## 11. Vague B2 — distribution sur σ_combo (`docs/EXP_DISTRIB_V3.md`, merge `67c7fdb`)
+
+- `scripts/exp_distrib_v3.py` : r_h ~ t(ν)·s·σ_combo, (ν, s) choisis sur l'année civile précédente.
+- h5 : CRPS 0.012915 (vs tête 0.014266, GARCH recal 0.013982, rv20 0.014321 ; DM p 0.047 / <1e-4),
+  cov90 0.8997 ; h20 : 0.026024 (vs 0.028875 / 0.028241 / 0.029000 ; DM p 0.049 / 0.004), cov90 0.9019.
+- PIT KS p = 0 (queues symétriques incomplètes) → piste skew-t / résidus empiriques.
+
+## 12. Vague C2 — enveloppe de bougies sur σ_combo (`docs/EXP_ENVELOPE_V3.md`, merge `14f5c71`)
+
+- `scripts/exp_envelope_v3.py` : quantiles empiriques roll-forward des ratios M/σ et A/σ.
+- pinball M : 0.003700 (h5) / 0.007780 (h20) vs tête 0.004102/0.008730, ATR-14 0.004200/0.008866
+  (5/5 folds gagnent) ; joint 90/90 0.8210/0.8148 (nom. 0.81), 95/95 0.9001/0.8929 (nom. 0.9025) ;
+  conformal testé → dégrade → non retenu.

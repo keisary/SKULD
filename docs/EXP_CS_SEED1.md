@@ -1,9 +1,9 @@
 # Réplication CS seed 1 + ensemble {0,1} (wt/exp-cs-seed1)
 
-Branche `wt/exp-cs-seed1`. Code : `scripts/exp_cs_seed1.py` (harnais `src/skuld/evalp.py` réutilisé
-tel quel, poids via `exp_portfolio_v2.weights_projected`), `scripts/run_heads.py --only-cs`.
-Rapport : `reports/exp_cs_seed1.json`. Preds CS seed 1 : `out/preds_v2_s1/1d/h{5,20}/f*_s1.parquet`
-(5 folds, mêmes clés de lignes que le seed 0 — 230 563 lignes/seed ; ≈ 25 s/tâche, 10 tâches).
+Branche `wt/exp-cs-seed1`. Code : `scripts/exp_cs_seed1.py` (harnais `evalp` réutilisé tel quel, poids
+via `exp_portfolio_v2.weights_projected`), `scripts/run_heads.py --only-cs`. Rapport :
+`reports/exp_cs_seed1.json`. Preds CS seed 1 : `out/preds_v2_s1/1d/h{5,20}/f*_s1.parquet` (5 folds,
+mêmes clés que le seed 0 — 230 563 lignes/seed ; ≈ 25 s/tâche, 10 tâches).
 
 ## 1. Hypothèse
 
@@ -21,9 +21,8 @@ n'existait qu'en seed 0. Question : **survit-il au seed 1, et l'ensemble {0,1} a
   identique à l'ensemble v0 de `scripts/robustness_portfolio_v2.py`).
 - Harnais : 59 noms (spread ≤ 15 bps, toutes classes), périodes disjointes, coûts demi-spread ×1,
   HAC lag h−1, bêta OLS 250 j, projection [1, β, classes], exposition brute 1.
-- **2 essais comptés (N = 187 + 2 = 189)** : P1 seed 1 (h5), P1 ensemble (h5). h = 20, le seed 0
-  (contrôle de réplication) et les contrôles v0 (déjà publiés dans `robustness_portfolio_v2.json`)
-  ne sont pas recomptés.
+- **2 essais comptés (N = 187 + 2 = 189)** : P1 seed 1 (h5), P1 ensemble (h5) ; h = 20, le seed 0
+  (réplication) et les contrôles v0 (déjà publiés dans `robustness_portfolio_v2.json`) non recomptés.
 
 ## 3. Résultats (`reports/exp_cs_seed1.json`, coûts ×1, 571 périodes h5 / 142 h20)
 
@@ -45,22 +44,21 @@ n'existait qu'en seed 0. Question : **survit-il au seed 1, et l'ensemble {0,1} a
   {0,1} remonte (Sharpe 1.540, couvert 1.601) avec le turnover le plus bas (0.48).
 - Folds h5 : seed 1 — 0.71 / 0.54 / 2.11 / 0.89 / 2.42 (5/5 positifs) ; ensemble — 0.35 / 0.28 /
   2.39 / 1.50 / 2.57 (5/5). Années : seed 1 positive 11/11 ; ensemble 10/11 (2017 −0.08 %).
-- Accord inter-seeds (Spearman moyen par date des scores bruts, `seed_agreement`) : `cs` 0.71 (p05
-  0.34), `v0` 0.66 — mêmes features/folds, seeds non indépendants.
+- Accord inter-seeds (Spearman moyen/jour des scores bruts, `seed_agreement`) : `cs` 0.71, `v0` 0.66 —
+  mêmes features/folds, seeds non indépendants.
 
 ## 4. Limites
 
 - 2 seeds seulement, très corrélés (0.66–0.71) : l'ensemble est un averaging de modèles similaires.
 - h = 20 : l'ensemble (1.257) ne bat pas le seed 0 (1.374) — l'apport du seed 1 est surtout en h5.
-- Null de permutation non rejoué pour seed 1 / ensemble (seed 0 : max −0.42 sur 100 tirages) ; pas
-  de SPA. v0 (P3) reste le meilleur score (1.81–1.98) et reste corrélé à `cs`.
+- Null de permutation non rejoué pour seed 1 / ensemble (seed 0 : max −0.42) ; pas de SPA. v0 (P3)
+  reste le meilleur score (1.81–1.98) et reste corrélé à `cs`.
 
 ## 5. Verdict
 
 **P1 se réplique en seed 1** (Sharpe 1.397, t_hac 4.09, alpha t 4.10, couvert 1.486, DSR@189 0.980,
 5/5 folds positifs) et **l'ensemble {0,1} consolide** (Sharpe 1.540, alpha t 4.46, couvert 1.601,
-DSR 0.995, turnover 0.48). Le signal cross-sectionnel n'est pas un artefact du RNG du seed 0 ; le
-score v0 reste supérieur en valeur absolue (1.813 seed 1, 1.978 ensemble — répliqués à l'identique).
+DSR 0.995, turnover 0.48). Le signal CS n'est pas un artefact du RNG du seed 0 ; le score v0 reste
+supérieur en valeur absolue (1.813 seed 1, 1.978 ensemble — répliqués à l'identique).
 
-Commandes : `run_heads.py … --seeds 1 --only-cs --out-dir out/preds_v2_s1` ·
-`scripts/exp_cs_seed1.py` · `pytest tests -p no:warnings` (189 OK).
+Commandes : `run_heads.py … --seeds 1 --only-cs --out-dir out/preds_v2_s1` · `scripts/exp_cs_seed1.py` · `pytest tests -p no:warnings` (189 OK).

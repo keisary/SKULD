@@ -304,6 +304,23 @@ def test_deflated_sharpe_matches_definition():
     assert deflated_sharpe_ratio(np.array([0.01, 0.02]), 10) == 0.0
 
 
+def test_deflated_sharpe_with_empirical_sr_sd():
+    rng = np.random.default_rng(16)
+    r = rng.normal(0.005, 0.01, size=600)
+    n_trials = 175
+    sr_sd = 0.0454  # > iid null sqrt(1/599) = 0.0409
+    gamma = 0.5772
+    expected_max = sr_sd * (
+        (1.0 - gamma) * sps.norm.ppf(1.0 - 1.0 / n_trials)
+        + gamma * sps.norm.ppf(1.0 - 1.0 / (n_trials * math.e))
+    )
+    got = deflated_sharpe_ratio(r, n_trials, sr_sd=sr_sd)
+    assert got == pytest.approx(psr(r, sr_bench=expected_max))
+    # empirical sd > iid null sd here -> stricter benchmark -> lower DSR
+    assert got < deflated_sharpe_ratio(r, n_trials)
+    assert deflated_sharpe_ratio(r, 1, sr_sd=sr_sd) == pytest.approx(psr(r))
+
+
 # ---------------------------------------------------------------------------
 # block bootstrap CI
 # ---------------------------------------------------------------------------

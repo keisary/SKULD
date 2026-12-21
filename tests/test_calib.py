@@ -14,13 +14,15 @@ if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 from skuld.calib import (
+    apply_pit_map,
     apply_scale,
     conformal_interval,
     pit_from_quantiles,
+    pit_map_calibrator,
     pit_summary,
     scale_calibrator,
 )
-from skuld.metrics import pinball
+from skuld.metrics import crps_from_quantiles, pinball
 
 LEVELS = [0.05, 0.25, 0.5, 0.75, 0.95]
 Q_GRID = np.array([[1.0, 2.0, 3.0, 4.0, 5.0]])
@@ -290,6 +292,101 @@ def test_conformal_interval_tiny_sample_saturates():
 
 
 # ---------------------------------------------------------------------------
+# pit_map_calibrator / apply_pit_map
+# ---------------------------------------------------------------------------
+
+
+def test_pit_map_identity_when_pit_is_uniform():
+    rng = np.random.default_rng(0)
+    n = 20000
+    z = sps.norm.ppf(LEVELS)
+    y = rng.standard_normal(n)
+    q = np.tile(z, (n, 1))
+    taus = pit_map_calibrator(y, q, LEVELS)
+    assert taus.shape == (len(LEVELS),)
+    assert np.all(np.diff(taus) >= 0.0)
+    assert np.all((taus >= 0.0) & (taus <= 1.0))
+    # PIT is ~uniform, so the map stays close to the levels.
+    assert np.allclose(taus, LEVELS, atol=0.02)
+
+    q_test = np.tile(z, (50, 1))
+    q_new = apply_pit_map(q_test, LEVELS, taus)
+    assert q_new.shape == q_test.shape
+    assert np.allclose(q_new, q_test, atol=0.05)
+
+
+def test_pit_map_small_sample_returns_exact_identity():
+    rng = np.random.default_rng(1)
+    q = np.sort(rng.normal(size=(100, len(LEVELS))), axis=1)
+    y = rng.normal(size=100)
+    taus = pit_map_calibrator(y, q, LEVELS)  # below min_samples=500
+    assert np.array_equal(taus, np.asarray(LEVELS))
+    # Passing the original levels through apply_pit_map is the identity on the knots.
+    assert np.allclose(apply_pit_map(q, LEVELS, taus), q)
+    assert np.allclose(apply_pit_map(q, LEVELS, LEVELS), q)
+
+
+def test_pit_map_calibrates_misscaled_toy():
+    rng = np.random.default_rng(0)
+    z = sps.norm.ppf(LEVELS)
+    n = 30000
+    scale_true = 1.1
+    y_cal = scale_true * rng.standard_normal(n)
+    q_cal = np.tile(z, (n, 1))  # head N(0,1), truth N(0, 1.1^2)
+    taus = pit_map_calibrator(y_cal, q_cal, LEVELS)
+    assert np.all(np.diff(taus) >= 0.0)
+    assert abs(taus[2] - 0.5) < 0.01
+    # Interior knots track G^{-1}(tau) = Phi(scale_true * Phi^{-1}(tau)).
+    assert taus[1] == pytest.approx(float(sps.norm.cdf(scale_true * z[1])), abs=0.02)
+    assert taus[3] == pytest.approx(float(sps.norm.cdf(scale_true * z[3])), abs=0.02)
+
+    y_test = scale_true * rng.standard_normal(40000)
+    q_test = np.tile(z, (len(y_test), 1))
+    q_new = apply_pit_map(q_test, LEVELS, taus)
+    cov90_before = float(np.mean((y_test >= q_test[:, 0]) & (y_test <= q_test[:, 4])))
+    cov90_after = float(np.mean((y_test >= q_new[:, 0]) & (y_test <= q_new[:, 4])))
+    cov50_after = float(np.mean((y_test >= q_new[:, 1]) & (y_test <= q_new[:, 3])))
+    assert cov90_before < 0.88
+    assert cov90_after == pytest.approx(0.90, abs=0.015)
+    assert cov90_after > cov90_before + 0.02
+    assert cov50_after == pytest.approx(0.50, abs=0.02)
+    assert crps_from_quantiles(y_test, q_new, LEVELS) <= crps_from_quantiles(y_test, q_test, LEVELS) + 1e-12
+
+
+def test_apply_pit_map_monotone_shapes_and_endpoints():
+    rng = np.random.default_rng(2)
+    q = np.sort(rng.normal(size=(200, len(LEVELS))), axis=1)
+    taus = np.array([0.0, 0.2, 0.45, 0.7, 0.98])
+    out = apply_pit_map(q, LEVELS, taus)
+    assert out.shape == (200, len(taus))
+    assert np.all(np.diff(out, axis=1) >= -1e-12)
+    # A 1-D q stays 1-D.
+    one = apply_pit_map(q[0], LEVELS, taus)
+    assert one.shape == (len(taus),)
+    assert np.allclose(one, out[0])
+    # tau = 0 and tau = 1 hit the linear tail knots.
+    ends = apply_pit_map(q[:5], LEVELS, np.array([0.0, 1.0]))
+    q_lo = q[:5, 0] - (q[:5, 1] - q[:5, 0]) * (LEVELS[0] / (LEVELS[1] - LEVELS[0]))
+    q_hi = q[:5, -1] + (q[:5, -1] - q[:5, -2]) * ((1.0 - LEVELS[-1]) / (LEVELS[-1] - LEVELS[-2]))
+    assert np.allclose(ends[:, 0], q_lo)
+    assert np.allclose(ends[:, 1], q_hi)
+    # Duplicated taus are allowed and give duplicated columns.
+    dup = apply_pit_map(q[:5], LEVELS, np.array([0.0, 0.25, 0.25, 0.75, 1.0]))
+    assert np.allclose(dup[:, 1], dup[:, 2])
+    # Crossed quantiles are monotonised before interpolation.
+    bad = q.copy()
+    bad[:, 2] = bad[:, 0] - 0.5
+    assert np.allclose(apply_pit_map(bad, LEVELS, taus), apply_pit_map(np.maximum.accumulate(bad, axis=1), LEVELS, taus))
+    # 7-level grid works with n_grid=7.
+    lv7 = [0.025, 0.05, 0.25, 0.5, 0.75, 0.95, 0.975]
+    q7 = np.sort(rng.normal(size=(300, 7)), axis=1)
+    t7 = pit_map_calibrator(rng.normal(size=300), q7, lv7, n_grid=7)
+    out7 = apply_pit_map(q7, lv7, t7)
+    assert out7.shape == (300, 7)
+    assert np.all(np.diff(out7, axis=1) >= -1e-12)
+
+
+# ---------------------------------------------------------------------------
 # helpers / validation
 # ---------------------------------------------------------------------------
 
@@ -316,3 +413,17 @@ def test_validation_errors():
         apply_scale(q, levels, 0.0)
     with pytest.raises(ValueError):
         apply_scale(q, levels, -1.0)
+    with pytest.raises(ValueError):
+        pit_map_calibrator(y, q, levels, n_grid=4)
+    with pytest.raises(ValueError):
+        pit_map_calibrator(np.zeros(4), q, levels)
+    with pytest.raises(ValueError):
+        apply_pit_map(q, levels, np.array([]))
+    with pytest.raises(ValueError):
+        apply_pit_map(q, levels, np.array([0.1, np.nan, 0.9]))
+    with pytest.raises(ValueError):
+        apply_pit_map(q, levels, np.array([0.1, 0.5, 1.2]))
+    with pytest.raises(ValueError):
+        apply_pit_map(q, levels, np.array([-0.1, 0.5, 0.9]))
+    with pytest.raises(ValueError):
+        apply_pit_map(q, levels, np.array([0.1, 0.7, 0.5]))

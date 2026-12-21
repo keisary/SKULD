@@ -18,7 +18,9 @@ from skuld.metrics import (  # noqa: E402
     block_bootstrap_ci,
     brier,
     coverage,
+    crps_from_quantiles,
     crps_from_samples,
+    crps_rows_from_quantiles,
     deflated_sharpe_ratio,
     dm_test,
     ece,
@@ -105,6 +107,99 @@ def test_crps_brute_force_and_both_orientations():
     assert crps_from_samples(y, samples.T) == pytest.approx(expected, rel=1e-12)  # (K, N)
     perm = rng.permutation(k)
     assert crps_from_samples(y, samples[:, perm]) == pytest.approx(expected, rel=1e-12)
+
+
+# ---------------------------------------------------------------------------
+# exact CRPS from a quantile grid
+# ---------------------------------------------------------------------------
+
+LEVELS5 = [0.05, 0.25, 0.5, 0.75, 0.95]
+
+
+def test_crps_from_quantiles_uniform_toy_five_levels():
+    # q(tau) = tau is the exact U(0,1) quantile function and the 5-knot grid is exact.
+    # CRPS(U(0,1), y) = (y^3 + (1-y)^3) / 3 for y in [0, 1].
+    q = np.array(LEVELS5)
+    for y in (0.0, 0.2, 0.5, 0.9, 1.0):
+        expected = (y**3 + (1.0 - y) ** 3) / 3.0
+        assert crps_from_quantiles([y], q, LEVELS5) == pytest.approx(expected, rel=1e-12)
+    assert crps_from_quantiles([0.5], q, LEVELS5) == pytest.approx(1.0 / 12.0, rel=1e-12)
+
+
+def test_crps_from_quantiles_point_mass_equals_mae():
+    q = np.full(5, 1.0)
+    assert crps_from_quantiles([2.5], q, LEVELS5) == pytest.approx(1.5, rel=1e-12)
+    assert crps_from_quantiles([-1.0], q, LEVELS5) == pytest.approx(2.0, rel=1e-12)
+    assert crps_from_quantiles([1.0], q, LEVELS5) == pytest.approx(0.0, abs=1e-15)
+
+
+def test_crps_from_quantiles_matches_analytic_gaussian():
+    rng = np.random.default_rng(0)
+    y = rng.normal(size=300)
+    lv = np.linspace(0.001, 0.999, 999)
+    Q = np.tile(sps.norm.ppf(lv), (len(y), 1))
+    got = crps_from_quantiles(y, Q, lv)
+    # CRPS(N(0,1), y) = 2*phi(y) + y*(2*Phi(y)-1) - 1/sqrt(pi).
+    expected = float(np.mean(2.0 * sps.norm.pdf(y) + y * (2.0 * sps.norm.cdf(y) - 1.0) - 1.0 / np.sqrt(np.pi)))
+    assert got == pytest.approx(expected, rel=1e-5)
+
+
+def test_crps_from_quantiles_matches_samples_on_fine_grid():
+    rng = np.random.default_rng(1)
+    big = rng.standard_t(5, size=20000)
+    y = rng.standard_t(5, size=200)
+    lv = np.linspace(0.005, 0.995, 199)
+    Q = np.tile(np.quantile(big, lv), (len(y), 1))
+    from_q = crps_from_quantiles(y, Q, lv)
+    from_s = crps_from_samples(y, big[:, None] * np.ones((1, len(y))))
+    assert from_q == pytest.approx(from_s, rel=1e-4)
+
+
+def test_crps_rows_from_quantiles_shapes_and_monotonicity():
+    rng = np.random.default_rng(2)
+    Q = np.sort(rng.normal(size=(40, 5)), axis=1)
+    y = rng.normal(size=40)
+    rows = crps_rows_from_quantiles(y, Q, LEVELS5)
+    assert rows.shape == (40,)
+    assert np.all(rows >= 0.0)
+    assert float(rows.mean()) == pytest.approx(crps_from_quantiles(y, Q, LEVELS5), rel=1e-12)
+    # A 1-D q is a single forecast row; a single y gives the same per-row value.
+    one = crps_rows_from_quantiles(np.array([y[0]]), Q[0], LEVELS5)
+    assert one.shape == (1,)
+    assert one[0] == pytest.approx(rows[0], rel=1e-12)
+    # Quantile crossings are removed by a cumulative maximum.
+    bad = Q.copy()
+    bad[:, 2] = bad[:, 0] - 1.0
+    fixed = np.maximum.accumulate(bad, axis=1)
+    assert np.allclose(crps_rows_from_quantiles(y, bad, LEVELS5), crps_rows_from_quantiles(y, fixed, LEVELS5))
+    # Widening a too-narrow well-calibrated forecast lowers CRPS on its own draws.
+    z = sps.norm.ppf(LEVELS5)
+    yy = rng.normal(size=5000)
+    narrow = np.tile(0.5 * z, (len(yy), 1))
+    wide = np.tile(1.0 * z, (len(yy), 1))
+    assert crps_from_quantiles(yy, wide, LEVELS5) < crps_from_quantiles(yy, narrow, LEVELS5)
+
+
+def test_crps_from_quantiles_tail_options_and_validation():
+    q = np.array([[1.0, 2.0, 3.0, 4.0, 5.0]])
+    lin = crps_from_quantiles([-10.0], q, LEVELS5, tail="linear")
+    flat = crps_from_quantiles([-10.0], q, LEVELS5, tail="flat")
+    assert lin > 0.0 and flat > 0.0
+    assert lin < flat  # linear tails pull the lower end closer to y than a flat q05
+    with pytest.raises(ValueError):
+        crps_from_quantiles([0.0], q, [0.05, 0.05, 0.5, 0.75, 0.95])
+    with pytest.raises(ValueError):
+        crps_from_quantiles([0.0], q, [0.0, 0.25, 0.5, 0.75, 0.95])
+    with pytest.raises(ValueError):
+        crps_from_quantiles([0.0], q[:, :4], LEVELS5)
+    with pytest.raises(ValueError):
+        crps_from_quantiles([0.0, 1.0], q, LEVELS5)
+    with pytest.raises(ValueError):
+        crps_from_quantiles([0.0], q, LEVELS5, tail="cubic")
+    bad = q.copy()
+    bad[0, 2] = np.nan
+    with pytest.raises(ValueError):
+        crps_from_quantiles([0.0], bad, LEVELS5)
 
 
 # ---------------------------------------------------------------------------

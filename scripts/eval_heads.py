@@ -17,6 +17,7 @@ from scipy import stats as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from skuld.eval_candles import envelope_metrics  # noqa: E402
 from skuld.metrics import (  # noqa: E402
     brier,
     coverage,
@@ -178,10 +179,33 @@ def _candle_block(df: pd.DataFrame, h: int) -> dict:
         lb = np.abs(y - B[:, 2])
         stat, pval = dm_on_dates(d["ts"], la, lb, h)
         res[f"{side}_dm_stat"], res[f"{side}_dm_p"] = stat, pval
+
+    # Joint envelope evaluation (eval_candles): joint coverage, bivariate energy score,
+    # width CRPS, K-line coherence and PIT correlation. Additive JSON keys; every figure
+    # is computed on the rows where both excursions, the return and all grids are present.
+    mj = m & df["r_h"].notna() & df["qz_50"].notna() & df["base_qM_50"].notna() & df["base_qm_50"].notna()
+    dj = df.loc[mj].reset_index(drop=True)
+    if len(dj) > 0:
+        qM = dj[[f"qM_{k:02d}" for k in QKEYS]].to_numpy("float64")
+        qA = dj[[f"qm_{k:02d}" for k in QKEYS]].to_numpy("float64")
+        qz = dj[[f"qz_{k:02d}" for k in QKEYS]].to_numpy("float64")
+        bqM = dj[[f"base_qM_{k:02d}" for k in QKEYS]].to_numpy("float64")
+        bqA = dj[[f"base_qm_{k:02d}" for k in QKEYS]].to_numpy("float64")
+        M = dj["M_h"].to_numpy("float64")
+        A = np.abs(dj["m_h"].to_numpy("float64"))
+        res["envelope"] = envelope_metrics(
+            M, A, dj["r_h"].to_numpy("float64"), qM, qA, qz,
+            dj["scale"].to_numpy("float64"), LEVELS,
+            base_qM=bqM, base_qA=bqA, n_samples=32,
+        )
+        # share of realised returns outside the predicted envelope (coherence of the bar)
+        r = dj["r_h"].to_numpy("float64")
+        res["envelope"]["share_r_outside"] = float(((r > qM[:, -1]) | (r < -qA[:, -1])).mean())
+        res["envelope"]["share_r_outside_base"] = float(((r > bqM[:, -1]) | (r < -bqA[:, -1])).mean())
     return res
 
 
-def evaluate(tf: str, horizons: list[int], seed: int = 0) -> dict:
+def evaluate(tf: str, horizons: list[int], seed: int = 0, out_json: str | None = None) -> dict:
     out = {}
     for h in horizons:
         files = sorted((PRED_DIR / tf / f"h{h}").glob(f"f*_s{seed}.parquet"))
@@ -209,9 +233,19 @@ def evaluate(tf: str, horizons: list[int], seed: int = 0) -> dict:
               + f" | cov90 {r['coverage90']:.3f} | pinball {r['pinball_mean']:.5f} vs {r['pinball_base_mean']:.5f}")
         print(f" CAND M pinball {cc['M_pinball_mean']:.6f} vs base {cc['M_pinball_base_mean']:.6f} (DM p={cc['M_dm_p']:.3g}) | cov90 {cc['M_coverage90']:.3f} vs {cc['M_coverage90_base']:.3f} | PIT ks p={cc['M_pit_uniform_p']:.3g}")
         print(f"      m pinball {cc['m_pinball_mean']:.6f} vs base {cc['m_pinball_base_mean']:.6f} (DM p={cc['m_dm_p']:.3g}) | cov90 {cc['m_coverage90']:.3f} vs {cc['m_coverage90_base']:.3f} | PIT ks p={cc['m_pit_uniform_p']:.3g}")
+        if "envelope" in cc:
+            ev = cc["envelope"]; jt = ev["joint"]; jb = ev["joint_base"]
+            print(f" ENV  joint95 {jt['joint_95_95']:.4f} (prod {jt['prod_marg_95']:.4f}, nom {jt['nominal_95_95']:.4f}, base {jb['joint_95_95']:.4f})"
+                  f" | joint90 {jt['joint_90_90']:.4f} (prod {jt['prod_marg_90']:.4f}, nom {jt['nominal_90_90']:.4f}, base {jb['joint_90_90']:.4f})")
+            print(f"      ES {ev['energy']['independent']:.6f} vs base {ev['energy']['base']:.6f} (gain {100 * ev['energy']['gain_vs_base']:+.1f} %) | contre-mon. {ev['energy']['countermonotone']:.6f}"
+                  f" | CRPS(R) {ev['crps_range']['independent']:.6f} vs base {ev['crps_range']['base']:.6f} (gain {100 * ev['crps_range']['gain_counter_vs_base']:+.1f} %)")
+            print(f"      coh viol_hi {ev['coherence']['viol_close_hi']:.4f} viol_lo {ev['coherence']['viol_close_lo']:.4f} crossing {ev['coherence']['crossing_any']:.4f}"
+                  f" | r hors env. {ev['share_r_outside']:.4f} vs base {ev['share_r_outside_base']:.4f} | PIT corr {ev['pit']['corr']['pearson']:.3f}")
     REP_DIR.mkdir(exist_ok=True)
-    (REP_DIR / f"eval_{tf}.json").write_text(json.dumps(out, indent=1))
-    print("\nwrote", REP_DIR / f"eval_{tf}.json")
+    out_path = Path(out_json) if out_json else REP_DIR / f"eval_{tf}.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(out, indent=1))
+    print("\nwrote", out_path)
     return out
 
 
@@ -220,8 +254,9 @@ def main() -> int:
     ap.add_argument("--tf", default="1d", choices=["1d", "1h"])
     ap.add_argument("--horizons", nargs="+", type=int, default=[1, 5, 20])
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", default=None, help="JSON output path (default reports/eval_{tf}.json)")
     args = ap.parse_args()
-    evaluate(args.tf, args.horizons, args.seed)
+    evaluate(args.tf, args.horizons, args.seed, args.out)
     return 0
 
 

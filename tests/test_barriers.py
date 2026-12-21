@@ -86,3 +86,22 @@ def test_invalid_arguments():
         barrier_race_labels(df, h=1, k=-1.0)
     with pytest.raises(KeyError):
         barrier_race_labels(df.drop(columns=["high"]), h=1)
+
+
+def test_barrier_race_from_barrier_matches_labels():
+    from skuld.barriers import barrier_race_from_barrier
+
+    close = [100.0] * 8
+    high = [100.0, 100.0, 100.0, 100.0, 102.0, 100.0, 100.0, 100.0]
+    low = [100.0, 100.0, 100.0, 99.5, 101.0, 100.0, 100.0, 100.0]
+    df = _frame(high, low, close)
+    ref = barrier_race_labels(df, h=3, k=1.0, vol_window=2, cost_floor=0.01)
+    b = np.full(8, 0.01)
+    b[:2] = np.nan  # sigma undefined at the first rows, as in barrier_race_labels
+    got = barrier_race_from_barrier(df, h=3, b=b)
+    for col in ("br_side_h3", "br_tau_h3", "br_long_h3", "br_short_h3"):
+        a = ref[col].to_numpy(dtype="float64", na_value=np.nan)
+        c = got[col].to_numpy(dtype="float64", na_value=np.nan)
+        assert np.allclose(a, c, equal_nan=True)
+    with pytest.raises(ValueError):
+        barrier_race_from_barrier(df, h=3, b=np.zeros(3))

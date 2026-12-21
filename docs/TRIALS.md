@@ -35,3 +35,5 @@ Toute nouvelle variante évaluée (y compris V0 et V1, déjà comptées ici) s'a
 incrémente N ; le DSR ne doit jamais être rapporté avec un N inférieur au nombre d'essais
 réellement évalués. Les chiffres publiés avant ce registre (DSR à 15/30/50) sont conservés dans
 les JSON pour comparaison mais ne sont pas le chiffre de référence.
+| Vague D2 (wt/exp-barrier2) | `docs/EXP_BARRIER2_V3.md` — P1 sortie barrière σ_combo h5, h20 | 2 |
+| **Total compté (vague D2)** | | **191** |

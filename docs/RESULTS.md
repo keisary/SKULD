@@ -5,6 +5,29 @@ Date: 2026-12-20. All numbers below are measured on disk by the scripts in `scri
 (test blocks 2016-17, 2018-19, 2020-21, 2022-23, 2024-26; expanding train; per-instrument
 purge of `h` bars, `skuld/splits.py`).
 
+> **PHASE-2 CORRECTION (2026-12-21) — the phase-1 numbers below were produced by a flawed harness;
+> read this block first.** Details: `docs/research/eval_audit.md`, `docs/research/return_vol.md`,
+> `docs/research/direction.md`, `docs/research/candles.md`, `docs/PHASE2_PLAN.md`.
+>
+> 1. **Cross-sectional backtest**: `final_strategy.py` rebalanced on `dates[::5]` of the civil
+>    calendar (24 % weekend dates → periods of 3–15 bars, overlapping/holed). Clean harness
+>    (`src/skuld/evalp.py`, `scripts/eval_clean.py`: weekday grid, disjoint period returns on real
+>    closes, simple-return P&L, measured costs, HAC): **Sharpe 0.907** seed 0 (0.933 ensemble)
+>    instead of 1.124; **0.820** with the spread filter rebuilt pre-test (`data/spreads_pre2016.csv`);
+>    **0.848** at cost ×2; DSR30 0.81. Against the passive equal-weight universe of the same filter
+>    the strategy has **beta 1.149 (t 9.49), alpha t 0.78, hedged Sharpe 0.245 (t 0.87)** while the
+>    passive EW earns Sharpe 0.999 (t 3.63). 173 trials counted → **DSR 0.62**. G4 is **not established**.
+> 2. **GARCH baseline**: `baselines.garch_sigma_path` crashed on `cond.iloc[-1]` (arch≥8 returns an
+>    ndarray) and silently fell back to constant vol + nu=8 for **every** fold/instrument. After the fix
+>    (rebuilt `out/base`, refreshed preds, `reports/eval_1d.json`), on matched rows: head CRPS
+>    0.00607 / 0.01374 / 0.02787 vs real GARCH-t 0.00609 / 0.01370 / 0.02770 (DM p 0.075 / 0.32 / 0.011);
+>    GARCH coverage 0.902 vs head 0.885–0.888. **G2 is a tie at h=1/5 and a loss at h=20 → FAIL.**
+> 3. Direction (G1) stays FAIL; the triple-barrier 3-class gain is a volatility read
+>    (`p_tb_hold` corr −0.76 with predicted vol). Candles (G3): joint 90/90 coverage 0.78 vs 0.81;
+>    head skill significant only at h=1; ATR-14-normalised baseline beats the head at h=5/h=20.
+> 4. Phase-2 experiments (calibration, real-GARCH head, ATR-14 candles, beta-neutral variant) are
+>    in `docs/EXP_*.md` and `reports/*v2*.json`.
+
 ## 0. Data built from scratch (Dukascopy, `dukascopy_python==7.0.0`, API v1)
 
 | timeframe | instruments | raw bars | invalid dropped | panel rows (features+labels) |

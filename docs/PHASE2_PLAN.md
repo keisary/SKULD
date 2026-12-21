@@ -75,3 +75,34 @@ Correction à construire (worktree `wt/eval-fix`) :
 
 - expériences d'implémentation en worktrees (`wt/exp-direction`, `wt/exp-return`, `wt/exp-candles`),
   chacune avec tests + résultat mesuré sur le harnais corrigé.
+
+## 6. Vague A — résultats (2026-12-21)
+
+Les 4 rapports sont dans `docs/research/`. Verdicts :
+- `eval_audit.md` : harnais propre fiable en comptabilité (réplication 0.9055) ; le résultat économique
+  est un pari de bêta (bêta 1.149 t 9.49 vs EW passif Sharpe 0.999 ; alpha t 0.78 ; Sharpe couvert
+  0.245 ; DSR 0.62 à N=173). Correctifs : benchmark EW + alpha/bêta obligatoires, essais comptés,
+  classes figées pré-2016, purge fit/val, labels sans circularité, CRPS non tronqué.
+- `direction.md` : `1{r>0}` dominé par la dérive par instrument (prior π par code, k=1000, bat la tête
+  à h5/h20) ; AUC plafonnée ~0.53 ; la feature `code` = surapprentissage ; rediriger vers le rang
+  cross-sectionnel (IC 0.036–0.061) et la vol.
+- `return_vol.md` : le GARCH(1,1)-t livré était un fallback constant (nu=8) ; refit réel → la tête ne
+  bat le GARCH que de 0.3–0.7 % (mesure eval_heads corrigée : égalité h1/h5, défaite h20 p=0.011) ;
+  recalibrage PIT-map → cov90 0.90 pour +0.1–0.25 % CRPS ; seul levier CRPS = cible σ_GARCH + 7 niveaux.
+- `candles.md` : couverture jointe 90/90 = 0.78 vs 0.81 ; M et |m| anti-dépendants (Spearman −0.6) ;
+  largeur R pilotée par la vol (R² 0.80) ; baseline ATR-14 bat la tête à h5/h20 ; conformal par
+  (h, classe) ~0.90 sans ré-entraînement.
+
+Changement de code immédiat : bug `garch_sigma_path` corrigé (test régression), `out/base` reconstruit
+(01:05), `scripts/refresh_garch_baseline.py` réinjecte sigma1/nu réels dans `out/preds`, `eval_heads`
+relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.00609/0.01370/0.02770
+(DM p 0.075/0.32/0.011), cov90 GARCH 0.902 vs tête 0.885–0.888 → **G2 FAIL (égalité h1/5, perte h20)**.
+
+## 7. Vague B (lancée le 2026-12-21, briefs `docs/briefs/p2_exp_*.md`)
+
+| worktree | branche | approches (chiffres mesurés en vague A) | statut |
+|---|---|---|---|
+| `wt/exp-return` | `wt/exp-return` | PIT-map déployable (p 0.95) + re-cible σ_GARCH 7 niveaux (p 0.50) | lancé |
+| `wt/exp-candles` | `wt/exp-candles` | éval jointe/ES/cohérence + baseline ATR-14 (p 0.85) + conformal (h, classe) | lancé |
+| `wt/exp-econ` | `wt/exp-econ` | benchmark EW, alpha/bêta/Sharpe couvert, DSR N compté, variante beta-neutralisée V1 unique pré-enregistrée | lancé |
+| `wt/exp-direction` | `wt/exp-direction` | prior π (A1), régularisation sans `code` (A2), cibles CS tous folds (A6) | à lancer |

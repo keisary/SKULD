@@ -4,7 +4,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from skuld.volmodels import fit_ols, forward_variance, gjr_horizon_sigma, gjr_sigma_path, har_design
+from skuld.volmodels import (fit_ols, forward_variance, gjr_horizon_sigma, gjr_sigma_path,
+                             gjr_sigma_path_full, har_design)
 
 
 def test_forward_variance_toy():
@@ -67,3 +68,18 @@ def test_gjr_sigma_path_synthetic():
     assert np.all(np.isfinite(sig)) and (sig > 0).all()
     assert nu is not None and 2.5 <= nu <= 60.0
     assert float(np.std(sig)) > 0.0
+
+
+def test_gjr_sigma_path_full_train_alignment():
+    rng = np.random.default_rng(5)
+    n = 600
+    r = rng.normal(0.0, 0.01, size=n)
+    s_tr, s_te, nu, om, al, ga, be = gjr_sigma_path_full(r[:450], r[450:])
+    assert s_tr is not None and s_te is not None
+    assert len(s_tr) == 450 and len(s_te) == 150
+    assert np.all(np.isfinite(s_tr)) and np.all(np.isfinite(s_te))
+    assert np.all(s_tr > 0) and np.all(s_te > 0)
+    assert np.isfinite(nu) and np.isfinite(om) and om >= 0
+    # wrapper agrees with the full helper
+    sig, nu2, om2, al2, ga2, be2 = gjr_sigma_path(r[:450], r[450:])
+    assert np.allclose(sig, s_te) and np.isfinite(nu2) and np.isclose(om, om2)

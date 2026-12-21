@@ -25,6 +25,7 @@ __all__ = [
     "forward_variance",
     "fit_ols",
     "gjr_sigma_path",
+    "gjr_sigma_path_full",
     "gjr_horizon_sigma",
 ]
 
@@ -77,16 +78,20 @@ def fit_ols(X: np.ndarray, y: np.ndarray) -> np.ndarray:
     return coef
 
 
-def gjr_sigma_path(train_r: np.ndarray, test_r: np.ndarray):
-    """Fit GJR-GARCH(1,1)-t on ``train_r``; filter one-step sigma through ``test_r``.
+def gjr_sigma_path_full(train_r: np.ndarray, test_r: np.ndarray):
+    """Like ``gjr_sigma_path`` but also returns the in-sample filtered train sigma path.
 
-    Returns ``(sigma_test, nu, omega, alpha, gamma, beta)`` or ``(None, None, ...)`` on failure.
+    Returns ``(sigma_train, sigma_test, nu, omega, alpha, gamma, beta)`` or a 7-tuple of
+    ``None`` on failure. ``sigma_train`` has one entry per finite observation of ``train_r``
+    (the one-step conditional sigma at that bar, filtered over the train sample) and is
+    aligned with the finite entries of ``train_r``; it is used to form train-window GJR
+    forecasts for fold-local weight estimation.
     """
     train_r = np.asarray(train_r, dtype="float64")
     test_r = np.asarray(test_r, dtype="float64")
     train_r = train_r[np.isfinite(train_r)]
     if len(train_r) < 200:
-        return None, None, None, None, None, None
+        return None, None, None, None, None, None, None
     try:
         from arch import arch_model
 
@@ -104,6 +109,9 @@ def gjr_sigma_path(train_r: np.ndarray, test_r: np.ndarray):
             raise ValueError("non-finite GJR params")
         nu = float(min(max(nu, 2.5), 60.0))
         cond = np.asarray(res.conditional_volatility, dtype="float64")
+        if cond.size != len(train_r) or not np.all(np.isfinite(cond)):
+            raise ValueError("bad in-sample sigma path")
+        sig_train = cond / 100.0
         prev_var = float(cond[-1]) ** 2
         prev_r = float(train_r[-1]) * 100.0
         sig = np.empty(len(test_r), dtype="float64")
@@ -113,9 +121,18 @@ def gjr_sigma_path(train_r: np.ndarray, test_r: np.ndarray):
             sig[i] = np.sqrt(max(var_i, 1e-12)) / 100.0
             prev_var = var_i
             prev_r = r
-        return sig, nu, omega / 1e4, alpha, gamma, beta  # omega back to raw return units
+        return sig_train, sig, nu, omega / 1e4, alpha, gamma, beta  # omega back to raw return units
     except Exception:
-        return None, None, None, None, None, None
+        return None, None, None, None, None, None, None
+
+
+def gjr_sigma_path(train_r: np.ndarray, test_r: np.ndarray):
+    """Fit GJR-GARCH(1,1)-t on ``train_r``; filter one-step sigma through ``test_r``.
+
+    Returns ``(sigma_test, nu, omega, alpha, gamma, beta)`` or ``(None, None, ...)`` on failure.
+    """
+    _, sig, nu, omega, alpha, gamma, beta = gjr_sigma_path_full(train_r, test_r)
+    return sig, nu, omega, alpha, gamma, beta
 
 
 def gjr_horizon_sigma(sigma1: np.ndarray, omega: float, alpha: float, gamma: float, beta: float,

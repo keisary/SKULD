@@ -9,7 +9,7 @@ import math
 from collections.abc import Callable
 
 import numpy as np
-from scipy.stats import kurtosis, norm, skew
+from scipy.stats import kurtosis, norm, rankdata, skew
 
 __all__ = [
     "pinball",
@@ -18,6 +18,7 @@ __all__ = [
     "pit_values",
     "brier",
     "log_loss_metric",
+    "roc_auc",
     "ece",
     "dm_test",
     "psr",
@@ -105,6 +106,20 @@ def log_loss_metric(y, p):
     y_arr, p_arr = np.broadcast_arrays(np.asarray(y, dtype=float), np.asarray(p, dtype=float))
     pc = np.clip(p_arr, 1e-12, 1.0 - 1e-12)
     return float(-np.mean(y_arr * np.log(pc) + (1.0 - y_arr) * np.log(1.0 - pc)))
+
+
+def roc_auc(y, p):
+    """ROC AUC for binary labels y in {0, 1} and scores/probabilities p (rank-based)."""
+    y_arr, p_arr = np.broadcast_arrays(np.asarray(y, dtype=float), np.asarray(p, dtype=float))
+    yf = y_arr.ravel()
+    pf = p_arr.ravel()
+    n1 = float(np.sum(yf == 1.0))
+    n0 = float(np.sum(yf == 0.0))
+    if n1 == 0.0 or n0 == 0.0:
+        return float("nan")
+    r = rankdata(pf)
+    u = float(r[yf == 1.0].sum() - n1 * (n1 + 1.0) / 2.0)
+    return u / (n1 * n0)
 
 
 def ece(y, p, n_bins=10):

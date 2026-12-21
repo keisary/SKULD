@@ -1,21 +1,20 @@
 # Réplication CS seed 1 + ensemble {0,1} (wt/exp-cs-seed1)
 
-Branche `wt/exp-cs-seed1`. Code : `scripts/exp_cs_seed1.py` (harnais `evalp` réutilisé tel quel, poids
-via `exp_portfolio_v2.weights_projected`), `scripts/run_heads.py --only-cs`. Rapport :
-`reports/exp_cs_seed1.json`. Preds CS seed 1 : `out/preds_v2_s1/1d/h{5,20}/f*_s1.parquet` (5 folds,
-mêmes clés que le seed 0 — 230 563 lignes/seed ; ≈ 25 s/tâche, 10 tâches).
+Branche `wt/exp-cs-seed1`. Code : `scripts/exp_cs_seed1.py` (harnais `evalp` et `weights_projected`
+réutilisés) + `scripts/run_heads.py --only-cs`. Rapport : `reports/exp_cs_seed1.json` ; preds CS
+seed 1 : `out/preds_v2_s1/1d/h{5,20}/f*_s1.parquet` (5 folds, mêmes clés que le seed 0).
 
 ## 1. Hypothèse
 
 La vague C a fait passer P1 (score `cs` = ½(rang `mu_z_cs` h5 + h20), EMA 5 j, poids `proj_beta_cls`
-q = 0.15) en seed 0 : Sharpe 1.676, alpha t 4.64, couvert 1.692, DSR@183 0.999 — mais le score CS
-n'existait qu'en seed 0. Question : **survit-il au seed 1, et l'ensemble {0,1} améliore-t-il ?**
+q = 0.15) en seed 0 : Sharpe 1.676, alpha t 4.64, couvert 1.692 — mais le score CS n'existait qu'en
+seed 0. Question : **survit-il au seed 1, et l'ensemble {0,1} améliore-t-il ?**
 
 ## 2. Construction (strictement identique à `scripts/exp_portfolio_v2.py`)
 
 - Têtes CS seed 1 : `run_heads.py --tf 1d --horizons 5 20 --seeds 1 --only-cs --workers 2 --n-jobs 4
-  --out-dir out/preds_v2_s1` — mêmes cibles/folds/hyperparamètres LightGBM, seul le RNG change
-  (`--only-cs` est le seul changement de code ; défaut inchangé, 189 tests OK).
+  --out-dir out/preds_v2_s1` — mêmes cibles/folds/hyperparamètres, seul le RNG change (`--only-cs` est
+  le seul changement de code ; défaut inchangé, 189 tests OK).
 - Score `cs` : ½(rang `mu_z_cs` h5 + rang `mu_z_cs` h20) par date, EMA halflife 5 par code.
 - **Ensemble {0,1}** : `raw_ens = ½(raw_s0 + raw_s1)` sur les rangs par date, puis EMA 5 (définition
   identique à l'ensemble v0 de `scripts/robustness_portfolio_v2.py`).
@@ -37,9 +36,9 @@ n'existait qu'en seed 0. Question : **survit-il au seed 1, et l'ensemble {0,1} a
 | P3_v0 seed 1 (contrôle) | 5 | +1.813 | +6.17 | +0.004 (+0.20) | +6.02 | +1.822 | – | 0.57 | +0.064 | +3.16 | −1.8 |
 | P3_v0 ensemble {0,1} (contrôle) | 5 | +1.978 | +6.34 | −0.014 (−0.70) | +6.30 | +1.968 | – | 0.50 | +0.063 | +3.39 | −1.4 |
 
-- Réplication exacte des chiffres publiés : P1 seed 0 (1.676 / 4.73 / 4.64 / couvert 1.692 / IC 0.062 /
-  turn 0.50), P3 v0 seed 1 (1.813, t 6.17, alpha t 6.02), ensemble v0 (1.978, t 6.34, alpha t 6.30,
-  couvert 1.968) — le pipeline est identique à la vague C.
+- Réplication exacte des chiffres publiés : P1 seed 0 (1.676 / 4.73 / 4.64 / couvert 1.692 / IC 0.062),
+  P3 v0 seed 1 (1.813, t 6.17, alpha t 6.02), ensemble v0 (1.978, t 6.34, alpha t 6.30) — pipeline
+  identique à la vague C.
 - **P1 seed 1 passe le critère pré-enregistré** (alpha t 4.10 > 2, couvert 1.486 > 0.5) ; l'ensemble
   {0,1} remonte (Sharpe 1.540, couvert 1.601) avec le turnover le plus bas (0.48). Folds h5 : seed 1
   — 0.71 / 0.54 / 2.11 / 0.89 / 2.42 (5/5 positifs) ; ensemble — 0.35 / 0.28 / 2.39 / 1.50 / 2.57.
@@ -49,15 +48,15 @@ n'existait qu'en seed 0. Question : **survit-il au seed 1, et l'ensemble {0,1} a
 
 ## 4. Limites
 
-- 2 seeds seulement, très corrélés (0.66–0.71) : l'ensemble est un averaging de modèles similaires.
+- 2 seeds seulement, très corrélés (0.66–0.71) : l'ensemble est un averaging de modèles similaires ;
+  v0 (P3) reste le meilleur score (1.81–1.98) et reste corrélé à `cs`.
 - h = 20 : l'ensemble (1.257) ne bat pas le seed 0 (1.374) — l'apport du seed 1 est surtout en h5.
-- Null de permutation non rejoué pour seed 1 / ensemble (seed 0 : max −0.42) ; pas de SPA. v0 (P3)
-  reste le meilleur score (1.81–1.98) et reste corrélé à `cs`.
+- Null de permutation non rejoué pour seed 1 / ensemble (seed 0 : max −0.42) ; pas de SPA.
 
 ## 5. Verdict
 
 **P1 se réplique en seed 1** (Sharpe 1.397, t_hac 4.09, alpha t 4.10, couvert 1.486, DSR@189 0.980,
 5/5 folds positifs) et **l'ensemble {0,1} consolide** (Sharpe 1.540, alpha t 4.46, couvert 1.601,
-DSR 0.995, turnover 0.48). Le signal CS n'est pas un artefact du RNG du seed 0 ; le score v0 reste
-supérieur en valeur absolue (1.813 seed 1, 1.978 ensemble). Commandes : `run_heads.py --seeds 1
---only-cs --out-dir out/preds_v2_s1` · `scripts/exp_cs_seed1.py` · `pytest tests` (189 OK).
+DSR 0.995, turnover 0.48) : le signal CS n'est pas un artefact du RNG du seed 0 ; v0 reste supérieur
+(1.813 seed 1, 1.978 ensemble). Commandes : `run_heads.py --seeds 1 --only-cs --out-dir
+out/preds_v2_s1` · `scripts/exp_cs_seed1.py` · `pytest tests` (189 OK).

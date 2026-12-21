@@ -207,19 +207,8 @@ def build_weights(scores, q=0.15, weight_mode="invvol", min_names=10, scale_col=
     return pd.concat(parts, ignore_index=True)
 
 
-def run_cs_portfolio(scores, pret, q=0.15, weight_mode="invvol", spreads=None, cost_mult=1.0,
-                     min_names=10, scale_col="scale", beta_col="beta", beta_clip=0.1):
-    """Build and evaluate a cross-sectional long/short portfolio on disjoint period returns.
-
-    scores: DataFrame[ts, code, score, scale] (+ beta for weight_mode="beta_neutral");
-    pret: output of period_returns (code, ts, ret_simple...).
-    spreads: Series or dict code -> spread_bps (median); missing codes get the median of given spreads.
-    Returns (pnl Series indexed by ts, detail DataFrame).
-    """
-    w = build_weights(scores, q=q, weight_mode=weight_mode, min_names=min_names, scale_col=scale_col,
-                      beta_col=beta_col, beta_clip=beta_clip)
-    if w.empty:
-        return pd.Series(dtype=float), pd.DataFrame()
+def _pnl_from_weights(w, pret, spreads=None, cost_mult=1.0):
+    """P&L accounting for explicit weights DataFrame[ts, code, w] (gross exposure as given)."""
     w = w.sort_values(["code", "ts"]).copy()
     # weight held during the period that starts at ts: the weight set at the previous rebalance date
     w["ts_next"] = w.groupby("code", observed=True)["ts"].shift(-1)
@@ -244,6 +233,48 @@ def run_cs_portfolio(scores, pret, q=0.15, weight_mode="invvol", spreads=None, c
     detail = m.sort_values(["ts", "code"]).reset_index(drop=True)
     pnl = detail.groupby("ts")["net"].sum().sort_index()
     return pnl, detail
+
+
+def run_weight_portfolio(weights, pret, spreads=None, cost_mult=1.0):
+    """Evaluate explicit long/short weights DataFrame[ts, code, w] on disjoint period returns.
+
+    Same accounting as ``run_cs_portfolio`` (turnover = sum |w_t - w_{t-1}|, cost = turnover *
+    0.5 * spread_bps * 1e-4 * cost_mult, net = sum(w * ret_simple) - cost).
+    """
+    if weights is None or len(weights) == 0:
+        return pd.Series(dtype=float), pd.DataFrame()
+    return _pnl_from_weights(weights[["ts", "code", "w"]].copy(), pret, spreads, cost_mult)
+
+
+def run_cs_portfolio(scores, pret, q=0.15, weight_mode="invvol", spreads=None, cost_mult=1.0,
+                     min_names=10, scale_col="scale", beta_col="beta", beta_clip=0.1):
+    """Build and evaluate a cross-sectional long/short portfolio on disjoint period returns.
+
+    scores: DataFrame[ts, code, score, scale] (+ beta for weight_mode="beta_neutral");
+    pret: output of period_returns (code, ts, ret_simple...).
+    spreads: Series or dict code -> spread_bps (median); missing codes get the median of given spreads.
+    Returns (pnl Series indexed by ts, detail DataFrame).
+    """
+    w = build_weights(scores, q=q, weight_mode=weight_mode, min_names=min_names, scale_col=scale_col,
+                      beta_col=beta_col, beta_clip=beta_clip)
+    if w.empty:
+        return pd.Series(dtype=float), pd.DataFrame()
+    return _pnl_from_weights(w, pret, spreads, cost_mult)
+
+
+def project_weights(w0, constraints):
+    """Minimal-norm adjustment keeping a weight vector orthogonal to the given constraint columns.
+
+    Returns ``w0 - X lstsq(X, w0)``: the closest w to w0 such that ``X.T @ w = 0`` for the matrix
+    X of constraint columns (e.g. [1, beta] to impose sum(w)=0 and sum(w*beta)=0, plus class
+    dummies for class neutrality). No constraint is applied when X has no columns.
+    """
+    w0 = np.asarray(w0, dtype=float)
+    if not constraints:
+        return w0.copy()
+    X = np.column_stack([np.asarray(c, dtype=float) for c in constraints])
+    coef, *_ = np.linalg.lstsq(X, w0, rcond=None)
+    return w0 - X @ coef
 
 
 def ew_benchmark(scores, pret, spreads=None, cost_mult=1.0):

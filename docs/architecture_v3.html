@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKULD v3 — architecture modulaire</title>
+<style>
+  :root { --ok:#1a9c6b; --part:#c98a12; --todo:#7b8794; }
+  .wrap { padding: 10px 2px 4px; color: var(--foreground); font-size: 13px; line-height: 1.35; }
+  h2 { font-size: 17px; margin: 0 0 2px; font-weight: 650; letter-spacing: -0.01em; }
+  .sub { color: var(--muted-foreground); margin: 0 0 12px; font-size: 12px; }
+  .row { display: flex; gap: 8px; align-items: stretch; }
+  .arrow { text-align: center; color: var(--muted-foreground); font-size: 12px; line-height: 1; padding: 3px 0; }
+  .node { border: 1px solid var(--border); border-left: 4px solid var(--todo); border-radius: 8px;
+          padding: 8px 10px; background: color-mix(in srgb, var(--card) 55%, transparent); }
+  .node.ok { border-left-color: var(--ok); }
+  .node.part { border-left-color: var(--part); }
+  .node.todo { border-left-color: var(--todo); border-style: dashed; border-left-style: solid; }
+  .node.data { border-left-color: var(--accent); }
+  .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground);
+         display: block; margin-bottom: 2px; }
+  .node b { font-weight: 600; font-size: 13.5px; }
+  .node small { display: block; color: var(--muted-foreground); font-size: 11.5px; margin-top: 2px; }
+  .badge { display: inline-block; font-size: 10.5px; padding: 1px 6px; border-radius: 999px; margin-top: 5px;
+           border: 1px solid var(--border); color: var(--foreground); }
+  .badge.ok { border-color: var(--ok); color: var(--ok); }
+  .badge.part { border-color: var(--part); color: var(--part); }
+  .badge.todo { border-color: var(--todo); color: var(--todo); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; }
+  .wide { grid-column: 1 / -1; }
+  .eval { border: 1px dashed var(--border); border-radius: 8px; padding: 7px 10px; color: var(--muted-foreground);
+          font-size: 11.5px; margin-top: 10px; }
+  .legend { display: flex; gap: 14px; color: var(--muted-foreground); font-size: 11px; margin-top: 8px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>SKULD v3 — une architecture spécialisée par quantité à prévoir</h2>
+  <p class="sub">Chaque bloc a un métier unique et couvre un défaut du précédent. Badges = état mesuré sur le harnais propre (21/12/2026, 1d, 5 folds purgés, seed 0).</p>
+
+  <div class="node data">
+    <span class="tag">Données</span>
+    <b>OHLCV 1d · 93 actifs · 2003–2026</b> <small>+ OHLCV 1h (disponible, jamais entraîné) · ext. candidats : taux/carry, positioning, order flow, options</small>
+  </div>
+  <div class="arrow">▼</div>
+
+  <div class="row">
+    <div class="grid">
+      <div class="node part">
+        <span class="tag">A · Échelle & risque</span>
+        <b>Volatilité σ<sub>T+H</sub></b>
+        <small>HAR‑RV · GARCH(1,1)-t / GJR · GBDT quantile sur |r| · EWMA</small>
+        <span class="badge part">≈ GARCH réel : CRPS égalité h1/h5, perte h20 (p .011) · calibré</span>
+      </div>
+      <div class="node ok">
+        <span class="tag">B · Distribution</span>
+        <b>Rendement q(r<sub>h</sub>), queues</b>
+        <small>GBDT quantile 7 niveaux · PIT‑map (rolling) · CQR / split conformal</small>
+        <span class="badge ok">cov90 0.886 → 0.899 ✔ · coût +0.15 % CRPS · PIT encore non uniforme</span>
+      </div>
+      <div class="node part">
+        <span class="tag">C · Enveloppe du chemin</span>
+        <b>Excursions M<sub>h</sub>, |m<sub>h</sub>|</b>
+        <small>GBDT quantile · baseline ATR‑14 · Brownien (réflexion) · conformal (h, classe) · copule</small>
+        <span class="badge part">joint 90/90 0.78 → 0.82 ✔ après conformal · ATR‑14 ≥ ML à h≥5</span>
+      </div>
+      <div class="node todo">
+        <span class="tag">D · Course de barrières & temps</span>
+        <b>P(haut avant bas), temps de touche</b>
+        <small>barrières ±k·σ<sub>T+H</sub> coût‑aware · classifieur / modèle de survie (hazard) · triple‑barrière reformulé</small>
+        <span class="badge todo">À CONSTRUIRE — le target qui manque</span>
+      </div>
+      <div class="node ok wide">
+        <span class="tag">E · Sélection relative (alpha)</span>
+        <b>Score cross‑sectionnel par actif et par date</b>
+        <small>GBDT sur cibles relatives (mu_z_cs, p_dir_cs) · facteurs linéaires (ret_5/20/60) · rang par date</small>
+        <span class="badge ok">IC 0.036 (t 5.7) h5 · 0.048 (t 4.6) h20 · 5/5 folds &gt; 0 — seul signal mesuré réel</span>
+      </div>
+      <div class="node ok wide">
+        <span class="tag">F · Décision & portefeuille</span>
+        <b>E[net edge] → taille → portefeuille</b>
+        <small>E[net] = Σ p·gain − coûts · sizing ∝ edge/variance · projection β + classes (norme min.) · turnover · gate de régime</small>
+        <span class="badge ok">SR 1.68 · α t 4.6 · Sharpe couvert 1.69 · DSR@183 0.999 · null max −0.45</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow">▼</div>
+  <div class="node data">
+    <span class="tag">Sortie</span>
+    <b>Distribution du chemin à T+H</b> <small>direction relative + rendement distribué + enveloppe cohérente + probabilité de course de barrières + position</small>
+  </div>
+
+  <div class="eval">
+    <b>Harnais propre (evalp)</b> — IC de rang (t HAC) · CRPS exact sur grille quantile · couverture 90/50 &amp; PIT · couverture jointe 90/90 · energy score · Brier barrière · Sharpe net · bêta/alpha HAC · Sharpe couvert roulant · DSR à N compté · null permutation · coûts ×2/×3
+  </div>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--ok)"></span>mesuré, satisfait le critère</span>
+    <span><span class="dot" style="background:var(--part)"></span>mesuré, partiel</span>
+    <span><span class="dot" style="background:var(--todo)"></span>à construire</span>
+  </div>
+</div>
+</body>
+</html>

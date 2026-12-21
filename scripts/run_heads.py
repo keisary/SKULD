@@ -90,7 +90,7 @@ def _fit_reg(X, y, Xv, yv, objective, n_jobs, seed, alpha=None):
 
 
 def run_task(args: tuple) -> dict:
-    tf, h, fold_name, seed, n_jobs, subsample, out_root, dir_variant, only_dir = args
+    tf, h, fold_name, seed, n_jobs, subsample, out_root, dir_variant, only_dir, only_cs = args
     t_start = time.time()
     fold = next(f for f in FOLDS[tf] if f.name == fold_name)
     out_path = Path(out_root) / tf / f"h{h}" / f"{fold.name}_s{seed}.parquet"
@@ -152,7 +152,7 @@ def run_task(args: tuple) -> dict:
     X_test = make_X(test)
 
     # ---------------- ① a) triple-barrier multiclass ----------------
-    if not only_dir:
+    if not only_dir and not only_cs:
         m = ok_scale_tr & train[f"tb_h{h}"].isin([-1, 0, 1]).to_numpy()
         y = train.loc[m, f"tb_h{h}"].map({-1: 0, 0: 1, 1: 2}).to_numpy()
         fit, val = inner_val_split(train.loc[m], 0.15)
@@ -167,27 +167,57 @@ def run_task(args: tuple) -> dict:
         out["base_p_tb_bull"] = float((_tb_tr == 1).mean())
 
     # ---------------- ① b) binary direction (prod / reg / prior / offset) ----------------
-    m = ok_scale_tr & train[f"dir_h{h}"].isin([0, 1]).to_numpy()
-    base_p_dir = float(train.loc[m, f"dir_h{h}"].mean())
-    if dir_variant == "prior":
-        p_dir = prior_test
+    if only_cs:
+        # only the cross-sectional heads are fitted (out/preds_v2 schema: p_dir_cs, mu_z_cs, qz_cs_*)
+        base_p_dir = float("nan")
+        prior_test = np.full(len(test), np.nan)
+        out["base_p_dir"] = base_p_dir
+        out["p_dir_prior"] = prior_test
+        out["p_dir_offset"] = prior_test
+        out["p_dir"] = prior_test
     else:
-        fit, val = inner_val_split(train.loc[m], 0.15)
-        if dir_variant == "reg":
-            clf = _fit_cls(make_X(fit, drop_code=True), fit[f"dir_h{h}"].to_numpy("int8"),
-                           make_X(val, drop_code=True), val[f"dir_h{h}"].to_numpy("int8"),
-                           "binary", n_jobs, seed, params=PARAMS_SMALL)
-            p_dir = clf.predict_proba(make_X(test, drop_code=True))[:, 1]
+        m = ok_scale_tr & train[f"dir_h{h}"].isin([0, 1]).to_numpy()
+        base_p_dir = float(train.loc[m, f"dir_h{h}"].mean())
+        if dir_variant == "prior":
+            p_dir = prior_test
         else:
-            clf = _fit_cls(make_X(fit), fit[f"dir_h{h}"].to_numpy("int8"), make_X(val), val[f"dir_h{h}"].to_numpy("int8"),
-                           "binary", n_jobs, seed)
-            p_dir = clf.predict_proba(X_test)[:, 1]
-    out["base_p_dir"] = base_p_dir
-    out["p_dir_prior"] = prior_test
-    out["p_dir_offset"] = drift_offset(p_dir, prior_test, base_p_dir, w=0.5)
-    out["p_dir"] = out["p_dir_offset"] if dir_variant == "offset" else p_dir
+            fit, val = inner_val_split(train.loc[m], 0.15)
+            if dir_variant == "reg":
+                clf = _fit_cls(make_X(fit, drop_code=True), fit[f"dir_h{h}"].to_numpy("int8"),
+                               make_X(val, drop_code=True), val[f"dir_h{h}"].to_numpy("int8"),
+                               "binary", n_jobs, seed, params=PARAMS_SMALL)
+                p_dir = clf.predict_proba(make_X(test, drop_code=True))[:, 1]
+            else:
+                clf = _fit_cls(make_X(fit), fit[f"dir_h{h}"].to_numpy("int8"), make_X(val), val[f"dir_h{h}"].to_numpy("int8"),
+                               "binary", n_jobs, seed)
+                p_dir = clf.predict_proba(X_test)[:, 1]
+        out["base_p_dir"] = base_p_dir
+        out["p_dir_prior"] = prior_test
+        out["p_dir_offset"] = drift_offset(p_dir, prior_test, base_p_dir, w=0.5)
+        out["p_dir"] = out["p_dir_offset"] if dir_variant == "offset" else p_dir
 
-    if not only_dir:
+    if only_cs:
+        # only ① c
+        csdir = f"dir_cs_h{h}"
+        m = ok_scale_tr & np.isfinite(train[csdir].to_numpy("float64"))
+        fit, val = inner_val_split(train.loc[m], 0.15)
+        clf = _fit_cls(make_X(fit), fit[csdir].to_numpy("float64").astype("int8"),
+                       make_X(val), val[csdir].to_numpy("float64").astype("int8"), "binary", n_jobs, seed)
+        out["p_dir_cs"] = clf.predict_proba(X_test)[:, 1]
+
+        zcs = f"z_h{h}_cs"
+        m = ok_scale_tr & np.isfinite(train[zcs].to_numpy("float64"))
+        fit, val = inner_val_split(train.loc[m], 0.15)
+        y = fit[zcs].to_numpy("float64")
+        yv = val[zcs].to_numpy("float64")
+        out["mu_z_cs"] = _fit_reg(make_X(fit), y, make_X(val), yv, "huber", n_jobs, seed, alpha=1.0).predict(X_test)
+        for lvl in QUANTILE_LEVELS:
+            q = _fit_reg(make_X(fit), y, make_X(val), yv, "quantile", n_jobs, seed, alpha=lvl)
+            out[f"qz_cs_{int(round(lvl * 100)):02d}"] = q.predict(X_test)
+        out["r_cs"] = test[f"r_h{h}_cs"].to_numpy()
+        out["z_cs"] = test[f"z_h{h}_cs"].to_numpy()
+
+    if not only_dir and not only_cs:
         # ---------------- ① c) cross-sectional targets: relative direction & return ----------------
         csdir = f"dir_cs_h{h}"
         m = ok_scale_tr & np.isfinite(train[csdir].to_numpy("float64"))
@@ -268,6 +298,8 @@ def main() -> int:
     ap.add_argument("--subsample", type=float, default=1.0)
     ap.add_argument("--dir-variant", choices=list(DIR_VARIANTS), default="prod")
     ap.add_argument("--only-dir", action="store_true", help="compute only the direction head (plus prior/offset)")
+    ap.add_argument("--only-cs", action="store_true",
+                    help="compute only the cross-sectional heads (p_dir_cs, mu_z_cs, qz_cs_*); out/preds_v2 schema")
     ap.add_argument("--out-dir", default=None, help="prediction root (default: out/preds)")
     args = ap.parse_args()
 
@@ -276,7 +308,8 @@ def main() -> int:
         out_root = ROOT / out_root
     fold_names = args.folds or [f.name for f in FOLDS[args.tf]]
     jobs = [
-        (args.tf, h, fn, s, args.n_jobs, args.subsample, str(out_root), args.dir_variant, args.only_dir)
+        (args.tf, h, fn, s, args.n_jobs, args.subsample, str(out_root), args.dir_variant, args.only_dir,
+         args.only_cs)
         for h in args.horizons for fn in fold_names for s in args.seeds
     ]
     results = []

@@ -218,3 +218,14 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
   cond_log +5e-6 (p 0.06) / +2.9e-5 (p 0.005). PIT KS p≈0 partout (global et par tercile).
 - σ_combo porte déjà la dépendance au régime ; le résidu de queue est de forme, pas de scale.
   → B2 inchangé.
+
+## 20. W1d — validation finale de P1_rank (`docs/EXP_RANK_VALIDATE.md`, merge, N=203)
+
+- Null permutation (100 tirages, score mélangé par date, même méthode que la vague C) : moyenne
+  −1.061, p95 −0.572, **max −0.279** vs observé 2.288 (0/100 ≥ obs) → hors null.
+- Sensibilité (4 essais comptés) : q=0.10 → **2.515** ; q=0.20 → 1.997 ; hl=3 → 2.286 ;
+  hl=10 → 2.380 ; folds 5/5 partout, DSR@203 1.000.
+- **P1_rank satisfait le critère pré-enregistré** : α t_hac 6.26 > 2, couvert 2.291 > 0.5, DSR
+  1.000, folds 5/5, coûts ×2 2.078 / ×3 1.868, seeds 0/1 + ensemble, SPA vs 0 p=0.0005, null max
+  −0.279. Limites documentées : PIT KS p≈0 (distribution), G3 barrières h20 (Brier skill < 0),
+  SPA vs EW non rejeté (dominance risque-ajustée seulement), pas de modèle d'impact.

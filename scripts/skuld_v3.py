@@ -50,8 +50,10 @@ import exp_cs_seed1 as CS1  # noqa: E402
 import exp_distrib_v3 as ED  # noqa: E402
 import exp_envelope_v3 as EE  # noqa: E402
 import exp_barrier2 as EB  # noqa: E402
+import exp_rank_consol as RC  # noqa: E402
 
-N_TRIALS = 191
+N_TRIALS = 203          # adopted head (lambdarank, W1b/W1c/W1d) — docs/TRIALS.md
+N_TRIALS_CS = 191       # legacy CS head, reference only
 SR_SD_EMP = 0.0454
 Q = 0.15
 HL = 5.0
@@ -68,6 +70,8 @@ TARGETS = {
             "brier_skill_platt": -0.0150},
     "P1_h5": {"sharpe": 1.676, "t_hac": 4.73, "t_alpha": 4.64, "hedged_rolling_sharpe": 1.692,
               "dsr_counted": 0.999},
+    "P1_rank_h5": {"sharpe": 2.288, "t_hac": 6.44, "t_alpha": 6.26, "hedged_rolling_sharpe": 2.291,
+                   "dsr_counted": 1.000},
 }
 
 
@@ -272,9 +276,14 @@ def main() -> int:
     ap.add_argument("--root", default="D:/SKULD")
     ap.add_argument("--horizons", nargs="+", type=int, default=[5, 20])
     ap.add_argument("--out", default=None)
+    ap.add_argument("--head", choices=["rank", "cs"], default="rank",
+                    help="CS head: rank = lambdarank (adopted, N=203) ; cs = legacy GBM mu_z_cs (N=191)")
     args = ap.parse_args()
+    global N_TRIALS
     t0 = time.time()
     root = Path(args.root)
+    rank_head = args.head == "rank"
+    N_TRIALS = N_TRIALS if rank_head else N_TRIALS_CS
 
     sp = pd.read_csv(root / "data" / "spreads_pre2016.csv")
     spreads = sp.set_index("code")["spread_bps_med"].astype(float)
@@ -282,9 +291,24 @@ def main() -> int:
     floor_map = (spreads * 1e-4).to_dict()
     panel_dir = root / "data" / "panel" / "1d"
 
-    # cadre P1 seed 0 (identique à exp_cs_seed1 / exp_barrier2) + harnais propre
-    d0 = CS1.raw_scores(CS1.build_frame(root, root / "out" / "preds_v2" / "1d", 0))
-    s0 = CS1.with_ema(d0, "raw_cs", "P1", HL)
+    # cadre P1 seed 0 + harnais propre — tête adoptée par défaut : lambdarank (W1b/W1c/W1d)
+    if rank_head:
+        pred_root = root / "out" / "preds_rank_s0"
+        if not (pred_root / "1d" / "h5" / "f1_s0.parquet").exists():
+            print("rank preds missing -> training seed 0 (exp_rank_cs.py) ...", flush=True)
+            subprocess.run([sys.executable, str(ROOT / "scripts" / "exp_rank_cs.py"), "--root", str(root),
+                            "--seed", "0", "--out-preds", str(pred_root)], check=True)
+        d0 = RC.build_frame(pred_root, 0)
+        d0 = RC.add_raw(d0)
+        s0 = RC.with_ema(d0, "raw_rank", "rank_s0", HL)
+        score_col, head_tag = "score_rank_s0", "P1_rank_s0"
+        score_desc = ("0.5*(rank_pct mu_rank h5 + rank_pct mu_rank h20) per date, EMA halflife 5, "
+                      "proj_beta_cls q=0.15 — lambdarank head (W1b), N=203 (W1c/W1d)")
+    else:
+        d0 = CS1.raw_scores(CS1.build_frame(root, root / "out" / "preds_v2" / "1d", 0))
+        s0 = CS1.with_ema(d0, "raw_cs", "P1", HL)
+        score_col, head_tag = "score_P1", "P1_cs_s0"
+        score_desc = "0.5*(rank mu_z_cs h5 + rank mu_z_cs h20) per date, EMA halflife 5, proj_beta_cls q=0.15"
     CS1.N_TRIALS = N_TRIALS
     H = CS1.Harness(root, codes_u, spreads, panel_dir)
 
@@ -293,16 +317,17 @@ def main() -> int:
             "experiment": "SKULD v3 — pipeline unifié A→B→C→D→E→F (1d, 93 actifs, OHLCV seul)",
             "root": str(root), "worktree": str(ROOT), "git_commit": git_commit(),
             "horizons": args.horizons, "n_trials": N_TRIALS, "sr_sd_emp": SR_SD_EMP,
-            "trials_note": "pipeline unifié (aucun nouvel essai) — N=191",
+            "head": args.head,
+            "trials_note": f"pipeline unifié (aucun nouvel essai) — N={N_TRIALS}",
             "universe": {"spread_file": "data/spreads_pre2016.csv", "spread_filter": SPREAD_FILTER,
                          "n_codes": len(codes_u)},
-            "score_P1": "0.5*(rank mu_z_cs h5 + rank mu_z_cs h20) per date, EMA halflife 5, proj_beta_cls q=0.15",
+            "score_P1": score_desc,
             "modules": {
                 "A": "skuld.volmodels (HAR-RV OLS + GJR-GARCH(1,1)-t) via exp_distrib_v3._forecast_fold, train-only",
                 "B": "t(nu)*s*sigma_combo roll-forward (previous calendar year OOS rows) + GARCH recal baseline",
                 "C": "empirical M/sigma, A/sigma quantiles roll-forward + ATR-14 baseline",
                 "D": "barriers +-k*sigma_combo (floor spread), race prob Platt/isotonic roll-forward",
-                "E": "P1 seed0 weights proj_beta_cls q=0.15 on 59-name universe, evalp Harness, N_TRIALS=191",
+                "E": f"P1 seed0 (head={args.head}) weights proj_beta_cls q=0.15 on 59-name universe, evalp Harness, N_TRIALS={N_TRIALS}",
                 "F": "costs x2/x3 via Harness.run; null permutation and SPA cited, not rerun",
             },
             "replication_targets": TARGETS,
@@ -346,8 +371,8 @@ def main() -> int:
         print(f" D barriers: valid {d_bar['labels']['n_valid']} decided {d_bar['labels']['share_decided']:.3f} "
               f"tau {d_bar['labels']['tau_mean_decided']:.2f} | platt BSS {rp['brier_skill']:+.4f} "
               f"(raw {rr['brier_skill']:+.4f}) AUC {rp['auc']:.4f} ECE {rp['ece']:.4f}", flush=True)
-        rec = H.run(s0, "score_P1", "proj_beta_cls", h=h, q=Q, cost_mult=1.0, counted=True,
-                    label=f"P1_cs_s0 proj_beta_cls h{h} c2c costs x1")
+        rec = H.run(s0, score_col, "proj_beta_cls", h=h, q=Q, cost_mult=1.0, counted=True,
+                    label=f"{head_tag} proj_beta_cls h{h} c2c costs x1")
         print(f" E P1 h{h}: SR {rec['sharpe']:+.3f} t {rec['t_hac']:+.2f} alpha_t {rec['t_alpha']:+.2f} "
               f"hedged {rec['hedged_rolling_sharpe']:+.3f} DSR@{N_TRIALS} {rec['dsr_counted'] or 0:.4f} "
               f"folds {[round(v, 2) if v is not None else None for v in (rec['fold_sharpe'] or {}).values()]} "
@@ -361,8 +386,8 @@ def main() -> int:
     hbase = BASE_H if BASE_H in args.horizons else args.horizons[0]
     costs = {}
     for mult in (2.0, 3.0):
-        rc = H.run(s0, "score_P1", "proj_beta_cls", h=hbase, q=Q, cost_mult=mult, counted=True,
-                   label=f"P1_cs_s0 proj_beta_cls h{hbase} c2c costs x{int(mult)}")
+        rc = H.run(s0, score_col, "proj_beta_cls", h=hbase, q=Q, cost_mult=mult, counted=True,
+                   label=f"{head_tag} proj_beta_cls h{hbase} c2c costs x{int(mult)}")
         costs[f"x{int(mult)}"] = rc
         print(f" F costs x{int(mult)}: SR {rc['sharpe']:+.3f} t {rc['t_hac']:+.2f} alpha_t {rc['t_alpha']:+.2f} "
               f"hedged {rc['hedged_rolling_sharpe']:+.3f} DSR@{N_TRIALS} {rc['dsr_counted'] or 0:.4f}", flush=True)
@@ -447,8 +472,8 @@ def main() -> int:
          "dsr_counted_at_N": round(p1["dsr_counted"], 4), "folds_positive": folds_pos,
          "fold_sharpe": {k: (round(v, 4) if v is not None else None) for k, v in folds.items()},
          "n_periods": p1["n_periods"]},
-        "alpha t_hac > 2 AND Sharpe couvert roulant > 0.5 AND DSR@191 >= 0.95 AND folds 5/5 > 0",
-        g4_ok, "horizons.h5.E_portfolio.P1_seed0 (réplique reports/exp_cs_seed1.json P1_cs_s0 / reports/exp_portfolio_v2.json P1 ; docs/EXP_PORTFOLIO_V2.md §3)")
+        f"alpha t_hac > 2 AND Sharpe couvert roulant > 0.5 AND DSR@{N_TRIALS} >= 0.95 AND folds 5/5 > 0",
+        g4_ok, "horizons.h5.E_portfolio.P1_seed0 (P1_rank ; recoupe reports/exp_rank_cs.json, exp_rank_consol.json, exp_rank_validate.json ; docs/EXP_RANK_CS.md)")
 
     for gid, mult in (("G5_costs_x2", 2), ("G6_costs_x3", 3)):
         rc = costs[f"x{mult}"]

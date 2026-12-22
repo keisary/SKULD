@@ -1,5 +1,32 @@
 # SKULD — Results (daily)
 
+> **FINAL STATE — PHASE 2 (2026-12-22) — lire ce bloc d'abord ; le reste du fichier est
+> l'historique (phase 1 + correction du 21/12).**
+>
+> Pipeline unifié `scripts/skuld_v3.py` (par défaut `--head rank`) → `reports/skuld_v3_1d.json`,
+> rapport `docs/SKULD_V3_1D.md`. N=203 essais comptés (`docs/TRIALS.md`). Gates : **G1 PASS, G2
+> PASS, G3 FAIL (h20), G4 PASS, G5 PASS, G6 PASS**.
+>
+> - **A volatilité** : σ_combo = HAR-RV × GJR-GARCH(1,1)-t (train-only). QLIKE 0.615/0.428 vs rv20
+>   0.846/0.653 (`docs/EXP_VOL_V2.md`).
+> - **B distribution** : r_h ~ t(ν)·s·σ_combo roll-forward — CRPS **0.012915 / 0.026024** vs GARCH
+>   recal 0.013982 / 0.028241 ; cov90 0.8997 / 0.9019 ; PIT KS p≈0 (**limite**, 4 corrections
+>   tentées sans gain : `EXP_DISTRIB_V3B/V3C`).
+> - **C enveloppe** : quantiles empiriques roll-forward M/σ, A/σ — pinball M 0.003761 / 0.007951
+>   vs ATR-14 0.004200 / 0.008866 ; joint 90/90 0.8211 / 0.8140 (`docs/EXP_ENVELOPE_V3.md`).
+> - **D barrières** : Brier skill Platt +0.0015 h5 / **−0.0150 h20 → G3 FAIL** (`EXP_BARRIER2_V3.md`).
+> - **E score CS adopté : tête lambdarank** (`EXP_RANK_CS.md`, `EXP_RANK_CONSOL.md`,
+>   `EXP_RANK_VALIDATE.md`) — **P1_rank SR 2.288 h5** (t 6.44, α t 6.26, couvert roulant 2.291,
+>   DSR@203 1.000, turnover 0.31, folds 0.90/1.23/2.73/3.34/2.94), h20 1.658 ; seed 1 2.038 ;
+>   ensemble {0,1} 2.220 ; coûts ×2 **2.078** / ×3 **1.868** ; null permutation max **−0.279** vs
+>   obs (0/100) ; sensibilité q/hl 2.286–2.515 (une variante 1.997) ; SPA/RC vs 0 p=0.0005 ; vs EW
+>   long-only non rejeté (dominance risque-ajustée seulement).
+> - **Limites ouvertes** : 1h non entraîné ; PIT ; G3 ; pas de modèle d'impact/capacité ni de
+>   slippage réaliste (P&L = close + demi-spread, stress ×2/×3) ; **aucune preuve en réel**
+>   (paper trading non fait). Voir `docs/CLOSING_PHASE2.md`.
+> - Reproduce : `python scripts/skuld_v3.py --root D:/SKULD --horizons 5 20 --out reports/skuld_v3_1d.json`
+>   (entraîne `out/preds_rank_s0` si absent) ; tests : `pytest tests -q -p no:warnings`.
+
 Date: 2026-12-20. All numbers below are measured on disk by the scripts in `scripts/`
 (reports in `reports/`); nothing is estimated. Test split: 5 purged walk-forward folds
 (test blocks 2016-17, 2018-19, 2020-21, 2022-23, 2024-26; expanding train; per-instrument

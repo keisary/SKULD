@@ -192,3 +192,13 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
   1.521 h20 (+0.147), turnover 0.42 / 0.82 (vs 0.50 / 0.93), α t 4.77 / 5.82, DSR 0.999 / 0.996,
   folds 5/5 → **retenu**. V2 vol-targeting neutre/négatif ; V3 score/σ mixte (h5 −0.10, h20 +0.35)
   → rejeté. Prochaine étape : V1 sous coûts ×2/×3.
+
+## 17. W1b — tête CS lambdarank (`docs/EXP_RANK_CS.md`, merge, N=196)
+
+- Cible de ranking : z_h_cs discrétisé en K=5 quantiles par date, LightGBM LGBMRanker (group=dates,
+  ndcg@10, early stopping), mêmes features/folds purgés que la tête CS.
+- **P1_rank** : SR **2.288** h5 (t 6.44, α t 6.26, couvert 2.291, DSR 1.000 @193, turnover 0.31,
+  maxDD −1.45 %, folds 0.90/1.23/2.73/3.34/2.94) vs P1 CS 1.676 ; h20 1.658 vs 1.374.
+- IC tête : 0.0387 (t 6.93) h5 / 0.0492 h20 (≈ GBM MSE) ; IC du composite plus bas mais Sharpe
+  bien meilleur → le ranking optimise les rangs extrêmes sélectionnés par q=0.15.
+- À consolider : coûts ×2/×3, SPA, seed 1 + ensemble, V1 hystérésis sur ce score.

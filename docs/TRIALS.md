@@ -43,3 +43,5 @@ les JSON pour comparaison mais ne sont pas le chiffre de référence.
 | **Total compté (après W5a)** | | **195** |
 | Vague W1b (wt/w1b-rank) | `docs/EXP_RANK_CS.md` — P1_rank h5 (tête CS lambdarank) | 1 |
 | **Total compté (vague W1b)** | | **196** |
+| Vague W1c (wt/w1c-consol) | `docs/EXP_RANK_CONSOL.md` — P1_rank seed 1 h5, P1_rank ensemble {0,1} h5, V1 hystérésis sur score rank h5 (réentraînement s0 = contrôle, stress coûts ×2/×3, SPA/RC et h20 non comptés) | 3 |
+| **Total compté (vague W1c)** | | **199** |

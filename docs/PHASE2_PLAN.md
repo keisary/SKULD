@@ -168,3 +168,20 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
 - SPA/RC : vs 0 p≤0.001 ; vs EW excès moyen négatif (RC p 0.928, SPA 1.0) → dominance risquée-ajustée
   seulement. Slippage 2 bps/côté : P1 1.411 (DSR 0.982), P3 1.364 (DSR 0.973).
 - Régime : P&L indépendant du régime ; IC plus fort en vol/dispersion haute ; aucune porte retenue.
+
+## 15. Vague 1 (amélioration continue) — résultats (N=192)
+
+- **W1a ridge CS** (`docs/EXP_RIDGE_CS.md`) : baseline linéaire nulle — IC 0.0005/0.0059 vs GBM
+  0.0397/0.0507, P1_ridge SR −0.04/0.23 vs 1.68/1.37 → le GBM capte bien du non-linéaire.
+- **W2a forme distribution** (`docs/EXP_DISTRIB_V3B.md`) : skew-t, emp_z poolé et par classe
+  **ne battent pas** la t symétrique de B2 (CRPS +1.4e-5 à +3.9e-4, DM significatifs contre eux) ;
+  PIT toujours KS p≈0 (dépendance queue-vol).
+- **W3a vol** (`docs/EXP_VOL_V3.md`) : poids estimés du combo **perdent** contre le 50/50
+  (QLIKE 0.720/0.472 vs 0.615/0.428) ; smearing de Duan inutilisable (explose) ; HARQ neutre
+  → module A inchangé.
+- **W6a pipeline `skuld_v3.py`** (`docs/SKULD_V3_1D.md`, `reports/skuld_v3_1d.json`) : A→F en un
+  seul passage (~4,5 min) ; gates : G1 PASS, G2 PASS, **G3 FAIL** (barrières h20), G4 PASS,
+  G5 (coûts ×2) PASS, G6 (coûts ×3) PASS ; robustesse : ×2 SR 1.401/α t 3.88/DSR 0.980,
+  ×3 SR 1.125/α t 3.13/DSR 0.858.
+- Leçons : les améliorations « de forme » (distribution, combo vol) ne donnent rien ; le levier
+  reste **le score CS** (objectif ranking W1b) et **la couche portefeuille/coûts** (W5).

@@ -37,3 +37,5 @@ réellement évalués. Les chiffres publiés avant ce registre (DSR à 15/30/50)
 les JSON pour comparaison mais ne sont pas le chiffre de référence.
 | Vague D2 (wt/exp-barrier2) | `docs/EXP_BARRIER2_V3.md` — P1 sortie barrière σ_combo h5, h20 | 2 |
 | **Total compté (vague D2)** | | **191** |
+| Vague 1 (wt/w1-ridge) | `docs/EXP_RIDGE_CS.md` — P1_ridge h5 (baseline linéaire, 1 essai) | 1 |
+| **Total compté (vague 1)** | | **192** |

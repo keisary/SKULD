@@ -45,3 +45,5 @@ les JSON pour comparaison mais ne sont pas le chiffre de référence.
 | **Total compté (vague W1b)** | | **196** |
 | Vague W1c (wt/w1c-consol) | `docs/EXP_RANK_CONSOL.md` — P1_rank seed 1 h5, P1_rank ensemble {0,1} h5, V1 hystérésis sur score rank h5 (réentraînement s0 = contrôle, stress coûts ×2/×3, SPA/RC et h20 non comptés) | 3 |
 | **Total compté (vague W1c)** | | **199** |
+| Vague W1d (wt/w1d-valid) | `docs/EXP_RANK_VALIDATE.md` — sensibilité P1_rank h5 : q ∈ {0.10, 0.20} et hl ∈ {3, 10} (null permutation 100 tirages non compté) | 4 |
+| **Total compté (vague W1d)** | | **203** |

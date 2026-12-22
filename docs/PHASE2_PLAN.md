@@ -202,3 +202,19 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
 - IC tête : 0.0387 (t 6.93) h5 / 0.0492 h20 (≈ GBM MSE) ; IC du composite plus bas mais Sharpe
   bien meilleur → le ranking optimise les rangs extrêmes sélectionnés par q=0.15.
 - À consolider : coûts ×2/×3, SPA, seed 1 + ensemble, V1 hystérésis sur ce score.
+
+## 18. W1c — consolidation de P1_rank (`docs/EXP_RANK_CONSOL.md`, merge, N=199)
+
+- Seed 0 réentraîné : SR 2.288 (réplique) ; **seed 1 2.038** (α t 5.60, couvert 2.026) ; **ensemble
+  {0,1} 2.220** (α t 5.78, couvert 2.261) ; accord seeds Spearman 0.786 ; DSR@199 1.000.
+- Coûts ×2 : 2.078 ; ×3 : 1.868 ; folds 5/5 ; **SPA/RC vs 0 : p = 0.0005** ; vs EW non rejeté
+  (attendu, portefeuille somme-nulle) ; h20 : s0 1.658 / s1 1.746 / ens 1.598.
+- **V1 hystérésis sur le score rank : neutre** (2.261, −0.027) → non retenue.
+- Reste avant déclaration « passe » : null permutation + sensibilité (q, hl) sur P1_rank.
+
+## 19. W2b — calibration conditionnelle au régime de vol (`docs/EXP_DISTRIB_V3C.md`, merge, N=196)
+
+- cond_t3 (terciles rv_20) : CRPS 0.012921/0.026034 (vs 0.012915/0.026024) ; cond_t3_mkt pire ;
+  cond_log +5e-6 (p 0.06) / +2.9e-5 (p 0.005). PIT KS p≈0 partout (global et par tercile).
+- σ_combo porte déjà la dépendance au régime ; le résidu de queue est de forme, pas de scale.
+  → B2 inchangé.

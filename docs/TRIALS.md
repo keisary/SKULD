@@ -39,3 +39,5 @@ les JSON pour comparaison mais ne sont pas le chiffre de référence.
 | **Total compté (vague D2)** | | **191** |
 | Vague 1 (wt/w1-ridge) | `docs/EXP_RIDGE_CS.md` — P1_ridge h5 (baseline linéaire, 1 essai) | 1 |
 | **Total compté (vague 1)** | | **192** |
+| Vague W5a (wt/w5-portfolio) | `docs/EXP_PORTFOLIO_W5.md` — V1 hystérésis h5, V2 vol-target h5, V3 score/σ h5 | 3 |
+| **Total compté (vague W5a)** | | **195** |

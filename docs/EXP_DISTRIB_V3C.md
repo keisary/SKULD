@@ -59,9 +59,8 @@ Terciles de vol de marché (mkt) : mêmes conclusions — b2 (forte vol) : combo
   par fold, aucun fold ne voit un modèle conditionnel gagner de façon stable (|Δ| ≤ 1e-4).
 - Interprétation : σ_combo (HAR × GJR) porte déjà la dépendance au régime de vol ; le résidu de
   queue en forte vol n'est pas un effet de **scale** (θ ≈ 0) mais de **forme** (les deux queues),
-  comme W2a l'avait montré. Piste restante : ν dynamique par queue / mélange, ou PIT non uniforme
-  assumé. Limites : terciles poolés (mélange actifs), grille θ grossière, 500 lignes mini/bucket.
-
+  comme W2a l'avait montré — piste : ν dynamique par queue / mélange, ou PIT non uniforme assumé ;
+  limites : terciles poolés (mélange actifs), grille θ grossière, 500 lignes mini/bucket.
 ## Verdict
 
 - **Négatif** : aucune des trois calibrations conditionnelles n'améliore CRPS, couverture ou PIT ;

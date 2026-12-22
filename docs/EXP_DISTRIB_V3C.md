@@ -47,18 +47,16 @@ cond_log +5.0e-6 (1.86, 0.063) / +2.9e-5 (2.80, 0.0051). → **toutes strictemen
 | 20 | b2 forte vol | 74 393 | .055692 / .8890 / .0527 / .0583 | .055684 / .8867 / .0535 / .0599 | .055753 / .8857 / .0537 / .0606 | .055731 / .8865 / .0537 / .0598 |
 
 Terciles de vol de marché (mkt) : mêmes conclusions — b2 (forte vol) : combo_cal PIT<.05 0.0534 h5 /
-0.0528 h20 contre 0.0395 / 0.0300 en b0 ; cond_t3_mkt y dégrade la queue (0.0611 / 0.0570) et la
-couverture (cov90 0.8786 / 0.8825).
+0.0528 h20 contre 0.0395 / 0.0300 en b0 ; cond_t3_mkt y dégrade queue (0.0611 / 0.0570) et couverture (0.8786 / 0.8825).
 
 - Le défaut prédit par W2a est présent (queues sous-couvertes en forte vol : PIT<.05 ≈ 0.053 vs
   0.030–0.045 en faible vol, PIT>.95 ≈ 0.051–0.058 vs 0.046–0.051) mais **la calibration
   conditionnelle ne le corrige pas** : le (ν_b, s_b) retenu par CRPS pour le tercile haut est une
   scale **plus petite** que la globale (s_b < s_global : 7/10 ans h5, 6/10 h20 pour rv ; 10/10 et
-  8/10 pour mkt) et un ν plus grand (rv : 8/10 ans dans les deux horizons) → le CRPS préfère
-  *moins* de dispersion en forte vol, l'inverse de l'hypothèse.
-- `cond_log` : θ retenu ∈ {−0.1, 0, +0.1} (0 dans 6/10 ans aux deux horizons), jamais |θ| > 0.1.
-- Q strictement croissant en niveau pour les 4 modèles (`monotone.*.strictly_increasing_in_level =
-  true`) ; par fold, aucun fold ne voit un modèle conditionnel gagner de façon stable (|Δ| ≤ 1e-4).
+  8/10 pour mkt) et un ν plus grand (rv : 8/10 ans) → le CRPS préfère *moins* de dispersion en
+  forte vol, l'inverse de l'hypothèse. `cond_log` : θ ∈ {−0.1, 0, +0.1} (0 dans 6/10 ans), jamais |θ| > 0.1.
+- Q strictement croissant en niveau pour les 4 modèles (`monotone.*.strictly_increasing_in_level = true`) ;
+  par fold, aucun fold ne voit un modèle conditionnel gagner de façon stable (|Δ| ≤ 1e-4).
 - Interprétation : σ_combo (HAR × GJR) porte déjà la dépendance au régime de vol ; le résidu de
   queue en forte vol n'est pas un effet de **scale** (θ ≈ 0) mais de **forme** (les deux queues),
   comme W2a l'avait montré. Piste restante : ν dynamique par queue / mélange, ou PIT non uniforme

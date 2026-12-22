@@ -170,14 +170,16 @@ def main() -> int:
             tr, te = split_panel(panel, fold, h)
             tr = tr[np.isfinite(tr[f"fwd_var_h{h}"].to_numpy("float64"))].reset_index(drop=True)
             te = te.reset_index(drop=True)
-            ytr = np.log(tr[f"fwd_var_h{h}"].to_numpy("float64"))
+            y_raw = tr[f"fwd_var_h{h}"].to_numpy("float64")
+            ytr = np.where(y_raw > 0, np.log(np.where(y_raw > 0, y_raw, 1.0)), np.nan)
 
             # ---- HAR: log forward variance OLS on fold train ----
             Xtr = har_design(tr)
             coef = fit_ols(Xtr.to_numpy("float64"), ytr)
             pred_tr_log = coef[0] + Xtr.to_numpy("float64") @ coef[1:]
             resid_tr = ytr - pred_tr_log
-            smear = float(np.mean(np.exp(resid_tr)))
+            ok_s = np.isfinite(resid_tr)
+            smear = float(np.mean(np.exp(resid_tr[ok_s]))) if ok_s.any() else 1.0
             har_models[fold.name] = {"coef": [float(c) for c in coef], "n_train": int(len(tr)),
                                      "smear_factor": smear}
             Xte = har_design(te)
@@ -267,8 +269,8 @@ def main() -> int:
                 "weights": ws, "smear_factor": smear,
                 "train_log_mse_at_w": {"combo_w": mse_combo, "combo_w_smear": mse_smear,
                                        "combo_harq_w": mse_harq},
-                "n_train_weight": int(np.isfinite(ytr) & np.isfinite(tr_log_har) & np.isfinite(tr_log_gjr)
-                                      & np.isfinite(pred_q_tr_log) & np.isfinite(tr_log_har_smear)),
+                "n_train_weight": int((np.isfinite(ytr) & np.isfinite(tr_log_har) & np.isfinite(tr_log_gjr)
+                                       & np.isfinite(pred_q_tr_log) & np.isfinite(tr_log_har_smear)).sum()),
                 "n_train": int(len(tr)),
             }
             ev_parts.append(te)

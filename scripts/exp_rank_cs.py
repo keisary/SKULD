@@ -319,9 +319,9 @@ def main() -> int:
 
     rank_dir = pred_root / "1d"
     ic = {f"h{h}": ic_comparison(rank_dir, v2_root, h) for h in args.horizons if not args.skip_portfolio}
-    for h in sorted(ic):
-        r = ic[f"h{h}"]
-        print(f"IC h{h} n {r['n_rows']}: rank {r['rank'].get('ic'):+.4f} (t {r['rank'].get('t_hac'):+.2f}) "
+    for hk in sorted(ic):
+        r = ic[hk]
+        print(f"IC {hk} n {r['n_rows']}: rank {r['rank'].get('ic'):+.4f} (t {r['rank'].get('t_hac'):+.2f}) "
               f"| gbm {r['gbm'].get('ic'):+.4f} (t {r['gbm'].get('t_hac'):+.2f}) "
               f"| diff {r['ic_diff_rank_minus_gbm']:+.4f} | corr preds {r['mean_spearman_pred_rank_vs_gbm']:.3f}")
 

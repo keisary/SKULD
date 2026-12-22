@@ -185,3 +185,10 @@ relancé → `reports/eval_1d.json` : tête 0.00607/0.01374/0.02787 vs GARCH 0.0
   ×3 SR 1.125/α t 3.13/DSR 0.858.
 - Leçons : les améliorations « de forme » (distribution, combo vol) ne donnent rien ; le levier
   reste **le score CS** (objectif ranking W1b) et **la couche portefeuille/coûts** (W5).
+
+## 16. W5a — construction de portefeuille (`docs/EXP_PORTFOLIO_W5.md`, merge, N=195)
+
+- P1 répliqué exactement (1.676169). V1 **hystérésis** (q_hold=0.20) : SR 1.711 h5 (+0.035) /
+  1.521 h20 (+0.147), turnover 0.42 / 0.82 (vs 0.50 / 0.93), α t 4.77 / 5.82, DSR 0.999 / 0.996,
+  folds 5/5 → **retenu**. V2 vol-targeting neutre/négatif ; V3 score/σ mixte (h5 −0.10, h20 +0.35)
+  → rejeté. Prochaine étape : V1 sous coûts ×2/×3.

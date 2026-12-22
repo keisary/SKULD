@@ -222,12 +222,17 @@ def eval_variant(H: CS1.Harness, d: pd.DataFrame, score_col: str, h: int, q: flo
     return rec, pnl
 
 
-def multiplicity(pnl: pd.Series, bench: pd.Series, B: int, block: int, seed: int) -> dict:
+def multiplicity(pnl: pd.Series, bench: pd.Series, B: int, block: int, seed: int, h: int = 5) -> dict:
     idx = pnl.index.intersection(bench.index)
     p = pnl.reindex(idx).to_numpy(dtype=float)
     b = bench.reindex(idx).to_numpy(dtype=float)
+    bst = evalp.summarize(bench.reindex(idx), h=h)
+    ex = p - b
     out: dict = {"n_periods": int(len(idx)), "mean_pnl": float(p.mean()), "sd_pnl": float(p.std(ddof=1)),
-                 "mean_bench": float(b.mean())}
+                 "mean_bench": float(b.mean()),
+                 "excess_mean": float(ex.mean()), "excess_t_naive": float(ex.mean() / (ex.std(ddof=1) / np.sqrt(len(idx)))),
+                 "bench_stats": {"sharpe": bst.get("sharpe"), "t_hac": bst.get("t_hac"),
+                                 "ann_ret": bst.get("ann_ret"), "ann_vol": bst.get("ann_vol")}}
     for label, bench_arr in (("vs_ew", b), ("vs_zero", None)):
         rc = mt.reality_check(p, benchmark=bench_arr, block=block, B=B, seed=seed)
         spa = mt.spa_test(p, benchmark=bench_arr, block=block, B=B, seed=seed)
@@ -380,7 +385,7 @@ def main() -> int:
     pnl, _det = evalp.run_weight_portfolio(w, pret, spreads=H.spreads, cost_mult=1.0)
     bench, _bdet = evalp.ew_benchmark(xr[["ts", "code"]], pret, spreads=H.spreads, cost_mult=1.0)
     same = float(np.max(np.abs(pnl.sort_index().to_numpy() - pnl_store["P1_rank_s0"].sort_index().to_numpy())))
-    out["multiplicity"] = multiplicity(pnl, bench, args.B, args.block, args.seed)
+    out["multiplicity"] = multiplicity(pnl, bench, args.B, args.block, args.seed, h=H_BASE)
     out["multiplicity"]["pnl_series_matches_harness_path_max_abs_diff"] = same
 
     out["_elapsed_s"] = round(time.time() - t0, 1)

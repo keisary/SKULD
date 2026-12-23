@@ -113,7 +113,8 @@ def main() -> int:
         parts, har_models, gjr_fail, gjr_total = [], {}, 0, 0
         for fold in FOLDS_1D_V3:
             tr, te = split_panel(panel, fold, h)
-            tr = tr[np.isfinite(tr[f"fwd_var_h{h}"].to_numpy("float64"))]
+            fv_tr = tr[f"fwd_var_h{h}"].to_numpy("float64")
+            tr = tr[np.isfinite(fv_tr) & (fv_tr > 0)]
             Xtr = har_design(tr)
             ytr = np.log(tr[f"fwd_var_h{h}"].to_numpy("float64"))
             coef = fit_ols(Xtr.to_numpy("float64"), ytr)

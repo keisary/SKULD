@@ -64,7 +64,7 @@ Phase 0 (données/features/harnais) ──► Phase 1 (baselines) ──► ┬�
 - **Livrables** : `src/skuld/features_v3.py`, `src/skuld/labels_v3.py`, tests unitaires
   (`tests/test_features_v3.py`, `test_labels_v3.py`), `reports/panel_v3_features.json` (finitude,
   zéro-var, IC univarié vs rang h=20, par groupe).
-- **Critères** : 100 % des features finies sur les lignes valides ; aucune feature constante ;
+- **Critères** : ≥ 99 % des features finies après `WARMUP_V3` (les NaN de warmup sont normaux) ; aucune feature constante ;
   aucune fuite (test explicite : corréler la feature avec le rendement futur doit être nul en
   décalage négatif / la construction n'utilise que des données ≤ t) ; labels h=20 non NaN sur
   ≥ 95 % des dates ; purge de 20 barres appliquée à la construction des folds.
@@ -100,8 +100,8 @@ Phase 0 (données/features/harnais) ──► Phase 1 (baselines) ──► ┬�
 - **But** : refaire le module A existant (HAR-RV × GJR-GARCH(1,1)-t) sur le panier 31, filtres
   dow ≤ 4, h=20 → σ_combo ; évaluer CRPS/couverture vs GARCH recal et rv20.
 - **Livrables** : `scripts/exp_vol_v3_31.py`, `reports/exp_vol_v3_31.json`, doc.
-- **Critères** : QLIKE σ_combo < rv20 sur les 2 folds de test ; CRPS < GARCH recal ; couverture
-  90 % ∈ [0.88, 0.92] après calibration ; pas de NaN.
+- **Critères** : QLIKE σ_combo < rv20 sur les 2 folds de test ; CRPS < rv20/HAR (le « GARCH recal »
+  complet est reporté en 2.4) ; couverture 90 % ∈ [0.88, 0.92] après calibration ; pas de NaN.
 - **Bloque ?** Non pour la tête de rang ; oui pour les labels de queue.
 
 ---

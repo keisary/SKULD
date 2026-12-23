@@ -5,13 +5,16 @@ l'agent marquées ⏳ tant qu'elles ne sont pas validées.
 
 ## 1. Panier figé — 31 instruments (Dukascopy)
 
-- **FX (12)** : EUR-USD, USD-JPY, GBP-USD, AUD-USD, USD-CAD, USD-CHF, NZD-USD, EUR-JPY, EUR-GBP,
-  AUD-JPY, GBP-JPY, EUR-CHF
-- **Indices (12)** : USA500, USATECH, USA30, DEU, GBR, FRA, EUS, JPN, HKG, AUS, USSC2000,
+- **FX (12)** : EUR-USD, USD-JPY, GBP-USD, AUD-USD, USD-CAD, USD-CHF, NZD-JPY, EUR-JPY, EUR-GBP,
+  AUD-JPY, CAD-JPY, EUR-CHF
+- **Indices (12)** : USA500, USATECH, USA30, DEU, GBR, FRA, EUS, JPN, ESP, AUS, USSC2000,
   **CHI.IDX-USD (China A50 — téléchargé : 2 426 barres, 2017-07-17 → 2026-12-18, validé)**
 - **Métaux/énergie (7)** : XAU-USD, XAG-USD, XPT.CMD-USD, BRENT.CMD-USD, LIGHT.CMD-USD,
   GAS.CMD-USD, COPPER.CMD-USD (XPD exclu — échelle Dukascopy cassée)
 - Les symboles Exness ne servent qu'à l'exécution ; les codes Dukascopy sont la référence données.
+- **Substitutions (23/12, après audit de couverture Dukascopy)** : NZD-USD → NZD-JPY (trou
+  2005-2009), GBP-JPY → CAD-JPY (trou 2005-2009), HKG.IDX-HKD → ESP.IDX-EUR (trou 2025-12-12 →
+  2026-01-08). Tous trois remplacent par des paires/indices à couverture ≥ 0.999.
 - **Composition exacte : 31 instruments = 12 FX + 12 indices + 7 métaux/énergie** (XAU, XAG, XPT,
   BRENT, LIGHT, GAS, COPPER). Correction du 23/12 : le « 34 » annoncé était une erreur de comptage ;
   XPD exclu (échelle Dukascopy cassée) ; pas de softs (cacao/café/sucre : historique 2017+, spreads

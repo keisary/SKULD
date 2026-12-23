@@ -31,6 +31,14 @@ Phase 0 (données/features/harnais) ──► Phase 1 (baselines) ──► ┬�
   A50 fraîchement téléchargé) est la source ; le panel v3 est **reconstruit** (features + labels
   + filtre dow ≤ 4) depuis ce stock.
 
+## État d'avancement
+
+- ✅ **Phase 0 terminée (23/12/2026)** — `docs/PHASE0_V3_REPORT.md` : panel 31 (140 583 lignes,
+  dow ≤ 4), 54 features, labels h=1/5/20/40, folds v3 (2017-2026), `data/spreads_v3.csv`,
+  check harnais (EW long Sharpe 0.483 ; score démo `cs_ret_20` −0.17). Substitutions :
+  NZD-USD → NZD-JPY, GBP-JPY → CAD-JPY, HKG → ESP.IDX-EUR (trous Dukascopy).
+- ⏳ **Prochaine étape : Phase 1** — baselines à battre (étape 1.1) + σ_combo sur 31 (1.2).
+
 ---
 
 ## Phase 0 — Fondations (données, panel, features, labels, harnais)

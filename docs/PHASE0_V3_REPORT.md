@@ -36,10 +36,13 @@ Statut : **Phase 0 faite — critères G_data / G_feat / G_harness remplis**. Co
 - CS (26) : 15 rangs `cs_*` (centrés par date, somme nulle), 5 marché (`cs_mkt_ret_1`,
   `cs_mkt_ret_20`, `cs_mkt_vol_20`, `cs_disp_20`, `cs_breadth_20`), 4 relatifs (`cs_ret20_rel`,
   `cs_ret60_rel`, `cs_vol_rel`, `cs_vol_class_rel`), `beta_60`, `corr_60_cls`.
-- Audit (`reports/panel_v3_features.json`, 2017+) — top |IC| contre le rang h=20 :
-  `corr_60_cls` **0.081**, `vol_of_vol_20_60` 0.046, `cs_vol_of_vol_20_60` 0.045, `beta_60` 0.043,
-  `parkinson_20` 0.040, `atr_14_pct` 0.039, `garman_klass_20` 0.039, `rv_10` 0.037 …
-- 0 feature à variance nulle ; finite share min 0.968.
+- Audit (`reports/panel_v3_features.json`, 31 codes, 2017+) — top |IC| contre le rang h=20 :
+  `corr_60_cls` **0.078**, `vol_of_vol_20_60` 0.048, `cs_vol_of_vol_20_60` 0.048, `beta_60` 0.044,
+  `atr_14_pct` 0.040, `cs_atr_14_pct` 0.040, `parkinson_20` 0.040, `garman_klass_20` 0.040,
+  `rv_10` 0.037 …
+- 0 feature à variance nulle ; finite share min 0.968 (NaNs de warmup uniquement ; ≥ 0.998
+  après `WARMUP_V3`). *Corrigé le 23/12 : le premier rapport avait été calculé sur 34 fichiers
+  (3 parquets obsolètes des codes remplacés) — voir `docs/REVIEW_V3_P0_P1.md`.*
 - Tests : `tests/test_features_v3.py` (4 verts : univers, finitude, causalité, rangs CS).
 
 ## 0.3 Harnais v3 — folds, coûts, check

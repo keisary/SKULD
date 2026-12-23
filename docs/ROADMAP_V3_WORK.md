@@ -37,7 +37,12 @@ Phase 0 (données/features/harnais) ──► Phase 1 (baselines) ──► ┬�
   dow ≤ 4), 54 features, labels h=1/5/20/40, folds v3 (2017-2026), `data/spreads_v3.csv`,
   check harnais (EW long Sharpe 0.483 ; score démo `cs_ret_20` −0.17). Substitutions :
   NZD-USD → NZD-JPY, GBP-JPY → CAD-JPY, HKG → ESP.IDX-EUR (trous Dukascopy).
-- ⏳ **Prochaine étape : Phase 1** — baselines à battre (étape 1.1) + σ_combo sur 31 (1.2).
+- ✅ **Phase 1 terminée (23/12/2026)** — `docs/EXP_BASELINES_V3.md` : EW long SR 0.494 (t 2.62) ;
+  mom 12-1 0.124, meanrev5 0.083, trend 20/60 −0.142, lowvol −0.512 (tous ≈ nuls/négatifs) ;
+  `docs/EXP_VOL_V3B.md` : σ_combo (HAR×GJR) QLIKE 0.440/0.295 vs rv20 0.541/0.437, 5/5 folds,
+  cov90 cal 0.903/0.907.
+- ⏳ **Prochaine étape : Phase 2 (approche 1 — tabulaire+lambdarank) et Phase 3 (approche 2 —
+  réseau panel), en parallèle dans deux worktrees `wt/v3-a1` / `wt/v3-a2` depuis `main`.**
 
 ---
 

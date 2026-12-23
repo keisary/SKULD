@@ -36,8 +36,9 @@ PANIER = [
     "USA500.IDX-USD", "USATECH.IDX-USD", "USA30.IDX-USD", "DEU.IDX-EUR", "GBR.IDX-GBP",
     "FRA.IDX-EUR", "EUS.IDX-EUR", "JPN.IDX-JPY", "HKG.IDX-HKD", "AUS.IDX-AUD",
     "USSC2000.IDX-USD", "CHI.IDX-USD",
-    # Metals / energy 10 (XAU, XAG, XPT, BRENT, LIGHT, GAS, COPPER)
+    # Metals / energy 7 (XAU, XAG, XPT, BRENT, LIGHT, GAS, COPPER)
     "XAU-USD", "XAG-USD", "XPT.CMD-USD", "BRENT.CMD-USD", "LIGHT.CMD-USD", "GAS.CMD-USD",
+    "COPPER.CMD-USD",
 ]
 
 VOLUME_FEATS = ["lvol", "lvol_z_20", "vol_ratio_20", "dlogvol_1"]

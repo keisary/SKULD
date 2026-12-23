@@ -1,6 +1,10 @@
 # SKULD v3 — Roadmap de travail (refonte swing 1d multi-marché)
 
-Écrit le 23/12/2026. Décisions de cadrage : `docs/CADRAGE_V3.md` + `docs/CADRAGE_V3_UPDATE_2026-12-23.md`.
+Écrit le 23/12/2026 (v2 — réorganisée : **plus de branche `v3` séparée** : `main` est la branche
+courante ; on travaille par étapes dans `main`, et les deux approches (A1 / A2) tournent en
+**parallèle dans des worktrees** une fois les données/baselines/harnais posés).
+
+Décisions de cadrage : `docs/CADRAGE_V3.md` + `docs/CADRAGE_V3_UPDATE_2026-12-23.md`.
 Décisions par défaut (recommandations de l'agent acceptées) : approche 2 = DeepSets/MLP+contexte
 d'abord, Transformer seulement si elle apporte ; têtes séparées d'abord (rang / direction / vol),
 multi-task ensuite ; volume exclu ; classes = fx / index / metal (3 spécialisés + global).
@@ -9,16 +13,34 @@ Chaque étape a : **but → livrables → critère de réussite (mesurable) → 
 Une étape non réussie = on l'écrit (`docs/EXP_*.md`, échec + cause) et on décide : itérer, ou
 changer d'approche. Jamais on ne passe en bonheur.
 
+## Ordre d'exécution (dépendances)
+
+```
+Phase 0 (données/features/harnais) ──► Phase 1 (baselines) ──► ┬─► Phase 2 (approche 1) ─┐
+                                                                └─► Phase 3 (approche 2) ─┴─► Phase 4 (validation + preuve d'argent)
+```
+
+- **Séquentiel** : Phase 0 puis Phase 1 — rien ne peut être jugé avant (pas de harnais, pas de
+  baselines à battre).
+- **Parallèle dès que 0 et 1 sont posés** : approche 1 (tabulaires) et approche 2 (réseau panel)
+  dans **deux worktrees distincts** (`wt/v3-a1`, `wt/v3-a2`), mêmes folds, même harnais ; elles se
+  rejoignent à la décision d'architecture (Phase 4).
+- Pas de branche `v3` séparée : `main` = intégration pour la v3 (`phase2` reste le tag de la
+  phase 2 clôturée, `phase2-final`).
+- **Données** : pas de retéléchargement — le stock `data/bars/1d/` (94 instruments, dont CHI
+  A50 fraîchement téléchargé) est la source ; le panel v3 est **reconstruit** (features + labels
+  + filtre dow ≤ 4) depuis ce stock.
+
 ---
 
 ## Phase 0 — Fondations (données, panel, features, labels, harnais)
 
-### Étape 0.1 — Panel 34 instruments (filtre dow ≤ 4), données vérifiées
-- **But** : reconstruire le panel 1d du panier 34 (12 FX + 12 indices dont CHI + 10 métaux/énergie),
+### Étape 0.1 — Panel 31 instruments (filtre dow ≤ 4), données vérifiées
+- **But** : reconstruire le panel 1d du panier 31 (12 FX + 12 indices dont CHI + 7 métaux/énergie),
   calendrier lundi-vendredi (dow ≤ 4), barres Dukascopy validées.
 - **Livrables** : `src/skuld/panel_v3.py` (ou équivalent), `data/panel_v3/1d/*.parquet`,
   `reports/panel_v3_audit.json` (lignes/actif, début/fin, trous, doublons, sauts > 15 %).
-- **Critères** : 34/34 fichiers ; 0 doublon ; 0 barre dow ≥ 5 ; couverture ≥ 95 % des jours ouvrés
+- **Critères** : 31/31 fichiers ; 0 doublon ; 0 barre dow ≥ 5 ; couverture ≥ 95 % des jours ouvrés
   par actif sur sa période ; aucun NaN open/high/low/close ; volume ignoré (pas de garde).
 - **Bloque la suite ?** Oui — tout dépend de ce panel.
 
@@ -36,7 +58,7 @@ changer d'approche. Jamais on ne passe en bonheur.
 - **Bloque ?** Oui.
 
 ### Étape 0.3 — Harnais v3 (évaluation) et folds
-- **But** : réutiliser `src/skuld/evalp.py` + `eval_cs_seed1.Harness` sur le panier 34, folds
+- **But** : réutiliser `src/skuld/evalp.py` + `eval_cs_seed1.Harness` sur le panier 31, folds
   purgés à partir de 2017 (historiques courts), cost model réel Exness (spread + commission +
   financement × jours) remplaçant le spread médian 2016.
 - **Livrables** : `data/spreads_v3.csv` (spread réel par instrument + financement quotidien,
@@ -61,10 +83,10 @@ changer d'approche. Jamais on ne passe en bonheur.
   info : le coût de référence).
 - **Bloque ?** Non — mais toute approche IA doit les battre.
 
-### Étape 1.2 — Socle vol/queue (module σ_combo sur 34)
-- **But** : refaire le module A existant (HAR-RV × GJR-GARCH(1,1)-t) sur le panier 34, filtres
+### Étape 1.2 — Socle vol/queue (module σ_combo sur 31)
+- **But** : refaire le module A existant (HAR-RV × GJR-GARCH(1,1)-t) sur le panier 31, filtres
   dow ≤ 4, h=20 → σ_combo ; évaluer CRPS/couverture vs GARCH recal et rv20.
-- **Livrables** : `scripts/exp_vol_v3_34.py`, `reports/exp_vol_v3_34.json`, doc.
+- **Livrables** : `scripts/exp_vol_v3_31.py`, `reports/exp_vol_v3_31.json`, doc.
 - **Critères** : QLIKE σ_combo < rv20 sur les 2 folds de test ; CRPS < GARCH recal ; couverture
   90 % ∈ [0.88, 0.92] après calibration ; pas de NaN.
 - **Bloque ?** Non pour la tête de rang ; oui pour les labels de queue.
@@ -100,7 +122,7 @@ changer d'approche. Jamais on ne passe en bonheur.
 
 ### Étape 2.4 — Tête de distribution / queue (h=20)
 - **But** : réutiliser le module B (t(ν)·s·σ_combo roll-forward) et C (enveloppe M/A quantiles
-  empiriques) sur le panier 34 + labels de barrière.
+  empiriques) sur le panier 31 + labels de barrière.
 - **Critères** : CRPS < GARCH recal ; pinball M < ATR-14 ; joint 90/90 ∈ [0.78, 0.84] ; PIT :
   on accepte l'échec documenté de B2 (comme SKULD) mais on le mesure.
 - **Bloque ?** Non.
@@ -186,7 +208,7 @@ changer d'approche. Jamais on ne passe en bonheur.
 
 | gate | critère | étape |
 |---|---|---|
-| G_data | 34/34 panel, 0 doublon, dow ≤ 4, ≥ 95 % couverture | 0.1 |
+| G_data | 31/31 panel, 0 doublon, dow ≤ 4, ≥ 95 % couverture | 0.1 |
 | G_feat | 0 NaN, pas de fuite (test), labels h=20 ≥ 95 % | 0.2 |
 | G_harness | harnais v3 tourne, 2 folds ≥ 2017, coûts réels Exness | 0.3 |
 | G_base | baselines évaluées, battues | 1.1–1.2 |

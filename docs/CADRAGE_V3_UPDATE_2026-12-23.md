@@ -1,17 +1,21 @@
-# SKULD — Cadrage v3 : mise à jour 23/12 (panier 34, features noyau+ajout, filtre dow ≤ 4, deux approches IA)
+# SKULD — Cadrage v3 : mise à jour 23/12 (panier 31, features noyau+ajout, filtre dow ≤ 4, deux approches IA)
 
 Complément à `docs/CADRAGE_V3.md`. Décisions prises le 23/12 par Jovanny ; propositions de
 l'agent marquées ⏳ tant qu'elles ne sont pas validées.
 
-## 1. Panier figé — 34 instruments (Dukascopy)
+## 1. Panier figé — 31 instruments (Dukascopy)
 
 - **FX (12)** : EUR-USD, USD-JPY, GBP-USD, AUD-USD, USD-CAD, USD-CHF, NZD-USD, EUR-JPY, EUR-GBP,
   AUD-JPY, GBP-JPY, EUR-CHF
 - **Indices (12)** : USA500, USATECH, USA30, DEU, GBR, FRA, EUS, JPN, HKG, AUS, USSC2000,
   **CHI.IDX-USD (China A50 — téléchargé : 2 426 barres, 2017-07-17 → 2026-12-18, validé)**
-- **Métaux/énergie (10)** : XAU-USD, XAG-USD, XPT.CMD-USD, BRENT.CMD-USD, LIGHT.CMD-USD,
+- **Métaux/énergie (7)** : XAU-USD, XAG-USD, XPT.CMD-USD, BRENT.CMD-USD, LIGHT.CMD-USD,
   GAS.CMD-USD, COPPER.CMD-USD (XPD exclu — échelle Dukascopy cassée)
 - Les symboles Exness ne servent qu'à l'exécution ; les codes Dukascopy sont la référence données.
+- **Composition exacte : 31 instruments = 12 FX + 12 indices + 7 métaux/énergie** (XAU, XAG, XPT,
+  BRENT, LIGHT, GAS, COPPER). Correction du 23/12 : le « 34 » annoncé était une erreur de comptage ;
+  XPD exclu (échelle Dukascopy cassée) ; pas de softs (cacao/café/sucre : historique 2017+, spreads
+  larges) ni de XAU-EUR/XAU-XAG (redondants).
 
 ## 2. Calendrier — filtre dow ≤ 4 (décidé)
 
@@ -60,7 +64,7 @@ bb_z_20, range_ratio_20, hour, hour_sin, hour_cos` ; **volume exclu par défaut*
 
 ## 5. Deux approches IA parallèles (esquisses — ⏳ à valider en détail)
 
-Tête = ce que les deux approches doivent résoudre, par date, sur 34 instruments :
+Tête = ce que les deux approches doivent résoudre, par date, sur 31 instruments :
 **A) le rang cross-sectionnel** (quelle brique donne le score qui classe) ; **B) le signe/rendement
 directionnel** ; **C) vol/queue en socle** (déjà σ_combo/HAR-GJR ; sera mis à jour si besoin).
 
@@ -71,7 +75,7 @@ directionnel** ; **C) vol/queue en socle** (déjà σ_combo/HAR-GJR ; sera mis �
 - Ajout : modèle **par classe** (FX, indices, métaux) + **modèle global** cross-marché ; combinaison
   par moyenne pondérée ou méta-modèle (stacking logistique / ridge sur les sorties out-of-fold).
 - Directionnel : LightGBM binaire sur le signe (probabilité calibrée) — ou probit.
-- Vol/queue : réutiliser `volmodels.py` (HAR-RV × GJR-GARCH(1,1)-t) sur le panier 34 → σ_combo ;
+- Vol/queue : réutiliser `volmodels.py` (HAR-RV × GJR-GARCH(1,1)-t) sur le panier 31 → σ_combo ;
   enveloppe M/A quantiles empiriques → labels de queue.
 - Avantages : données tabulaires 1d = peu de samples par instrument (≈ 2 500 jours), pas besoin de
   Deep ; c'est ce qui gagne en finance cross-sectionnelle (« GBM tabulaire reste roi »).
@@ -93,7 +97,7 @@ directionnel** ; **C) vol/queue en socle** (déjà σ_combo/HAR-GJR ; sera mis �
   directionnelle et quantiles (distribution).
 - Avantages : exploite la structure multi-marché ; « IA au centre » ; potentiel si les features
   tabulaires plafonnent.
-- Risques : peu de données (≈ 2 400 dates × 34 noms), surapprentissage, meilleure performance
+- Risques : peu de données (≈ 2 400 dates × 31 noms), surapprentissage, meilleure performance
   difficile à obtenir avec ce volume — d'où la comparaison **contre l'approche 1 comme baseline**.
 
 **Juge des deux approches (same harness)** : même panel, mêmes folds purgés, même harnais `evalp`

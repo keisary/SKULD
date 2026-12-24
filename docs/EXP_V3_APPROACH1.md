@@ -204,7 +204,8 @@ Table unique de tous les scores évalués : `reports/v3_pipeline_a1.json` → `s
 - La variante fix300 et l'évaluation du poolé ont été ajoutées après diagnostic (défini sur la
   validation pour fix300 ; suggéré par l'IC diagnostique par classe pour le poolé) : comptées.
 - Un design de combinaison (ridge non contraint sur z, OOF) a été évalué sur f1 seul, trouvé
-  instable (poids global négatif) et écarté avant l'évaluation complète : compté par prudence.
+  instable (poids global négatif) et écarté avant l'évaluation complète : compté par prudence ;
+  transcription dans `reports/exp_v3_specialists_rejected_ridge_z_f1.json`.
 
 ## 10. Essais comptés (à reporter dans `docs/TRIALS_V3.md`)
 

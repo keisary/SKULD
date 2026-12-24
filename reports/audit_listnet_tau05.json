@@ -1,0 +1,443 @@
+{
+ "meta": {
+  "experiment": "Phase 3bis \u2014 Transformer panel PyTorch GPU (port de A2 3.2) + \u00e9valuation b\u00eata-neutre",
+  "worktree": "D:\\SKULD_wt\\v3-audit",
+  "git_commit": "fb7fac0",
+  "h": 20,
+  "q": 0.15,
+  "target": "rank_pct(z_h20) - 0.5 par date (rang CS continu)",
+  "features": "FEATURES_V3 (54) \u2014 s\u00e9quence de 60 jours par actif, z-score fit seul, patch=5 j par token (12 tokens)",
+  "architecture": "PyTorch nn.Module \u2014 embed 270->16 (patches 5 j) + position apprise, self-attention temporelle 1 t\u00eate sur 12 tokens, LN (sans affine), FFN 16->32->16 ReLU, LN, dernier token; attention cross-actifs 1 t\u00eate par date (31 slots masqu\u00e9s); t\u00eate MLP 16->16->1. M\u00eame architecture que panel_tf.py (NumPy)",
+  "loss": "listnet (ListNet listwise par date: softmax rangs cibles / tau=0.5 vs softmax scores), mse_weight=0.0",
+  "optimizer": "AdamW (torch) lr=0.002 wd=0.001 (d\u00e9coupl\u00e9, matrices seules) batch_dates=16 grad_clip=5.0 max_epochs=30 patience=8",
+  "early_stopping": "inner_val_split(0.15) chronologique, MSE validation sur cible rang, meilleurs poids restaur\u00e9s (crit\u00e8re identique \u00e0 la r\u00e9f\u00e9rence CPU)",
+  "determinism": "torch.manual_seed(seed) + cuda.manual_seed_all, cudnn.deterministic=True, cudnn.benchmark=False, ordre des blocs numpy default_rng(seed+7919) (comme CPU)",
+  "seeds": [
+   0
+  ],
+  "folds": [
+   "f1",
+   "f2",
+   "f3",
+   "f4",
+   "f5"
+  ],
+  "n_trials_counted": 22,
+  "prior_trials_v3": 20,
+  "counted_trials": [
+   "panel_tf_torch: port PyTorch GPU du Transformer panel (ListNet listwise, AdamW, seeds 0/1/2, ensemble) \u2014 1 essai",
+   "panel_tf_torch beta-neutre: m\u00eame score, poids proj_beta_cls (sum w=0, sum w*beta=0, classes neutres; ensemble) \u2014 1 essai"
+  ],
+  "n_trials_note": "N = 20 (docs/TRIALS_V3.md au 24/12/2026) + 2 essais de cette vague = 22 ; les \u00e9valuations par seed sont des diagnostics de la m\u00eame variante",
+  "beta_neutral": "poids proj_beta_cls de scripts/exp_portfolio_v2.weights_projected (motif phase 2 / exp_cs_seed1.py) ; beta = evalp.estimate_daily_betas (250 j OLS sur march\u00e9 EW panel_v3/1d, min_obs 60, clip 0.1) ; m\u00eame harnais evalp.run_weight_portfolio + regression_diagnostics",
+  "implementation": "src/skuld/models_v3/panel_tf_torch.py (PyTorch 2.6.0+cu124, autograd)",
+  "environment": {
+   "python": "3.13.3",
+   "numpy": "2.5.5",
+   "pandas": "3.1.2",
+   "torch": "2.6.0+cu124",
+   "cuda": true,
+   "device": "NVIDIA GeForce GTX 1660 Ti"
+  },
+  "timing": {
+   "gpu_time_s_per_fold_seed": {
+    "f1/s0": 40.503,
+    "f2/s0": 38.8,
+    "f3/s0": 43.446,
+    "f4/s0": 73.2,
+    "f5/s0": 71.9
+   },
+   "fit_wall_s_per_fold_seed": {
+    "f1/s0": 40.501,
+    "f2/s0": 38.799,
+    "f3/s0": 43.445,
+    "f4/s0": 73.198,
+    "f5/s0": 71.899
+   },
+   "mean_gpu_time_per_fold_seed_s": 53.56980000000001,
+   "total_gpu_time_s": 267.84900000000005,
+   "total_elapsed_s": 321.4
+  },
+  "inputs": {
+   "panel": "D:\\SKULD_wt\\v3-audit\\data\\panel_v3\\1d",
+   "spreads": "data/spreads_v3.csv",
+   "preds_dir": "out\\preds_audit_ln05"
+  }
+ },
+ "fits": {
+  "f1/s0": {
+   "fold": "f1",
+   "seed": 0,
+   "n_train": 59970,
+   "n_fit": 50959,
+   "n_val": 9011,
+   "n_train_dates": 3484,
+   "n_test": 14845,
+   "n_test_dates": 521,
+   "val_mse_const": 0.08322680482856096,
+   "history": {
+    "best_epoch": 1,
+    "best_val_mse": 0.253737535856176,
+    "epochs_run": 9,
+    "final_val_mse": 6.632877333968089,
+    "train_mse_points": [
+     {
+      "epoch": 1,
+      "train_mse": 0.2318393822825716
+     },
+     {
+      "epoch": 5,
+      "train_mse": 1.7799131373957213
+     }
+    ],
+    "val_mse_curve": [
+     0.253737535856176,
+     0.4281178338215794,
+     0.7381481193601036,
+     1.1216376496695266,
+     1.9877673676295278,
+     2.545411228470441,
+     3.346715476382506,
+     4.381562910536793,
+     6.632877333968089
+    ],
+    "gpu_time_s": 40.503,
+    "fit_wall_s": 40.501,
+    "device": "cuda"
+   },
+   "n_params": 7425,
+   "device": "cuda",
+   "gpu_time_s": 40.503,
+   "fit_wall_s": 40.501,
+   "elapsed_s": 47.0
+  },
+  "f2/s0": {
+   "fold": "f2",
+   "seed": 0,
+   "n_train": 74773,
+   "n_fit": 63545,
+   "n_val": 11228,
+   "n_train_dates": 4005,
+   "n_test": 15600,
+   "n_test_dates": 523,
+   "val_mse_const": 0.08323251428835211,
+   "history": {
+    "best_epoch": 1,
+    "best_val_mse": 0.2374847257920479,
+    "epochs_run": 9,
+    "final_val_mse": 6.885091897202923,
+    "train_mse_points": [
+     {
+      "epoch": 1,
+      "train_mse": 0.23043795788569604
+     },
+     {
+      "epoch": 5,
+      "train_mse": 2.176669490035696
+     }
+    ],
+    "val_mse_curve": [
+     0.2374847257920479,
+     0.485525881734411,
+     0.9176030867068466,
+     1.5374646875613076,
+     2.2589631263224246,
+     3.1115940445335255,
+     3.9568992773183416,
+     5.197909998389353,
+     6.885091897202923
+    ],
+    "gpu_time_s": 38.8,
+    "fit_wall_s": 38.799,
+    "device": "cuda"
+   },
+   "n_params": 7425,
+   "device": "cuda",
+   "gpu_time_s": 38.8,
+   "fit_wall_s": 38.799,
+   "elapsed_s": 39.6
+  },
+  "f3/s0": {
+   "fold": "f3",
+   "seed": 0,
+   "n_train": 90373,
+   "n_fit": 76804,
+   "n_val": 13569,
+   "n_train_dates": 4528,
+   "n_test": 15766,
+   "n_test_dates": 520,
+   "val_mse_const": 0.08323650716896316,
+   "history": {
+    "best_epoch": 1,
+    "best_val_mse": 0.32208292821229617,
+    "epochs_run": 9,
+    "final_val_mse": 9.107391754796904,
+    "train_mse_points": [
+     {
+      "epoch": 1,
+      "train_mse": 0.2982654474231613
+     },
+     {
+      "epoch": 5,
+      "train_mse": 3.0081371924875726
+     }
+    ],
+    "val_mse_curve": [
+     0.32208292821229617,
+     0.6896432109511541,
+     1.284171505835717,
+     2.0535337315417435,
+     3.1623390477964577,
+     4.356833128199259,
+     5.65168756357413,
+     7.418028974171479,
+     9.107391754796904
+    ],
+    "gpu_time_s": 43.446,
+    "fit_wall_s": 43.445,
+    "device": "cuda"
+   },
+   "n_params": 7425,
+   "device": "cuda",
+   "gpu_time_s": 43.446,
+   "fit_wall_s": 43.445,
+   "elapsed_s": 44.2
+  },
+  "f4/s0": {
+   "fold": "f4",
+   "seed": 0,
+   "n_train": 106118,
+   "n_fit": 90182,
+   "n_val": 15936,
+   "n_train_dates": 5048,
+   "n_test": 16097,
+   "n_test_dates": 522,
+   "val_mse_const": 0.08324305780058985,
+   "history": {
+    "best_epoch": 1,
+    "best_val_mse": 0.2714699990240544,
+    "epochs_run": 9,
+    "final_val_mse": 10.61851578297548,
+    "train_mse_points": [
+     {
+      "epoch": 1,
+      "train_mse": 0.26057371053859996
+     },
+     {
+      "epoch": 5,
+      "train_mse": 3.282332514985868
+     }
+    ],
+    "val_mse_curve": [
+     0.2714699990240544,
+     0.6704007044029486,
+     1.2991425832150887,
+     2.1249552723322074,
+     3.363240607261391,
+     4.965879283074379,
+     6.5533081320931075,
+     8.143005118662677,
+     10.61851578297548
+    ],
+    "gpu_time_s": 73.2,
+    "fit_wall_s": 73.198,
+    "device": "cuda"
+   },
+   "n_params": 7425,
+   "device": "cuda",
+   "gpu_time_s": 73.2,
+   "fit_wall_s": 73.198,
+   "elapsed_s": 74.5
+  },
+  "f5/s0": {
+   "fold": "f5",
+   "seed": 0,
+   "n_train": 122215,
+   "n_fit": 103860,
+   "n_val": 18355,
+   "n_train_dates": 5570,
+   "n_test": 15757,
+   "n_test_dates": 513,
+   "val_mse_const": 0.08324607491364776,
+   "history": {
+    "best_epoch": 1,
+    "best_val_mse": 0.3056309105265601,
+    "epochs_run": 9,
+    "final_val_mse": 12.669320802219586,
+    "train_mse_points": [
+     {
+      "epoch": 1,
+      "train_mse": 0.28650771117825136
+     },
+     {
+      "epoch": 5,
+      "train_mse": 3.9894824797505737
+     }
+    ],
+    "val_mse_curve": [
+     0.3056309105265601,
+     0.8092755137069995,
+     1.6099252852604888,
+     2.704327963645228,
+     4.08717280509513,
+     6.0330166770868505,
+     7.712396819912022,
+     10.385897164092173,
+     12.669320802219586
+    ],
+    "gpu_time_s": 71.9,
+    "fit_wall_s": 71.899,
+    "device": "cuda"
+   },
+   "n_params": 7425,
+   "device": "cuda",
+   "gpu_time_s": 71.9,
+   "fit_wall_s": 71.899,
+   "elapsed_s": 73.1
+  }
+ },
+ "results": {
+  "panel_tf_torch": {
+   "seed0": {
+    "n_periods": 128,
+    "sharpe": 0.014671398046617184,
+    "t_hac": 0.03963132611161331,
+    "ann_ret": -0.001377397974181238,
+    "ann_vol": 0.06950114557412375,
+    "maxdd": -0.2776335310007526,
+    "turnover": 1.4623025431869046,
+    "psr": 0.5185768516947935,
+    "dsr15": 0.04233401708626607,
+    "dsr30": 0.021333675826285266,
+    "dsr50": 0.012877790343224383,
+    "dsr_counted": 0.028987127061766378,
+    "fold_sharpe": {
+     "f1": 0.26767320661274635,
+     "f2": 1.1565060404474208,
+     "f3": 0.33050082039973083,
+     "f4": -0.7827544891305755,
+     "f5": -0.9360210081624715
+    },
+    "gross_sharpe": 0.08868964565923114,
+    "sharpe_ci95": [
+     -0.6768305668027266,
+     0.6931415783151649
+    ],
+    "yearly": {
+     "2017": {
+      "ret": 0.07648481695415477,
+      "sharpe": 1.0475224681664561
+     },
+     "2018": {
+      "ret": -0.0360489948154592,
+      "sharpe": -0.38086828657118066
+     },
+     "2019": {
+      "ret": 0.04512489756287308,
+      "sharpe": 1.2986820736854172
+     },
+     "2020": {
+      "ret": 0.1290128655823619,
+      "sharpe": 1.267882191320652
+     },
+     "2021": {
+      "ret": 0.06510203609133991,
+      "sharpe": 1.9273194540297942
+     },
+     "2022": {
+      "ret": -0.030720878324790868,
+      "sharpe": -0.45283517065649587
+     },
+     "2023": {
+      "ret": 0.040463867452641855,
+      "sharpe": 0.9140864777518575
+     },
+     "2024": {
+      "ret": -0.119570658854665,
+      "sharpe": -2.3082431223990616
+     },
+     "2025": {
+      "ret": -0.05850599868211914,
+      "sharpe": -0.7675812319131111
+     },
+     "2026": {
+      "ret": -0.09549743857638282,
+      "sharpe": -1.0687716699824439
+     }
+    },
+    "tag": "panel_tf_torch/seed0",
+    "ic": {
+     "n": 2579,
+     "ic": -0.0012120058894040297,
+     "t_hac": -0.07113681922998495,
+     "t_naive": -0.2249723360048136
+    },
+    "ic_by_fold": {
+     "f1": {
+      "n": 521,
+      "ic": -0.006910352761629294,
+      "t_hac": -0.26761001830994413,
+      "t_naive": -0.7467681526869404
+     },
+     "f2": {
+      "n": 523,
+      "ic": 0.029720192453045798,
+      "t_hac": 0.8415525289812087,
+      "t_naive": 2.3859290658681154
+     },
+     "f3": {
+      "n": 520,
+      "ic": 0.03700103996835678,
+      "t_hac": 0.782112128090121,
+      "t_naive": 2.620039159877862
+     },
+     "f4": {
+      "n": 522,
+      "ic": -0.03564822183036126,
+      "t_hac": -1.0168894764928855,
+      "t_naive": -3.225908598328628
+     },
+     "f5": {
+      "n": 493,
+      "ic": -0.03184847675660046,
+      "t_hac": -0.7719995122085888,
+      "t_naive": -2.544016631768767
+     }
+    },
+    "alpha": -0.0005482384711850059,
+    "t_alpha": -0.30173478694373984,
+    "beta": 0.1176367234215033,
+    "t_beta": 1.3585882016823416,
+    "hedged_rolling_sharpe": -0.16708697084889357,
+    "hedged_rolling_t": -0.37499910714745877,
+    "hedged_fullsample_sharpe": -0.10097182353707722,
+    "costs": {
+     "x2": -0.059312682115330084,
+     "x3": -0.13325264974746184
+    },
+    "null_perm": {
+     "n": 100,
+     "mean": -0.1521159467209726,
+     "p95": 0.42511047279619735,
+     "max": 0.5317900434033107
+    },
+    "n_score_rows": 3880,
+    "n_score_dates": 129,
+    "mean_pred_std": 0.05881760225085084,
+    "ic_reb": {
+     "n": 129,
+     "ic": 0.01675628124059199,
+     "t_hac": 0.5869254161915402,
+     "t_naive": 0.6788009362043173
+    },
+    "score_audit": {
+     "n_dates": 129,
+     "n_rows": 3880,
+     "n_dates_const_score": 0,
+     "min_rows_per_date": 21
+    }
+   }
+  }
+ },
+ "_elapsed_s": 321.4
+}

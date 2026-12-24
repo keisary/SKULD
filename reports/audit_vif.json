@@ -1,0 +1,295 @@
+{
+ "meta": {
+  "date": "2026-12-24",
+  "n_rows": 77762,
+  "n_features": 54,
+  "sample": "panel v3 2017+, warmup 160"
+ },
+ "top_corr_pairs": [
+  {
+   "a": "garman_klass_20",
+   "b": "parkinson_20",
+   "abs_corr": 0.996591543852163
+  },
+  {
+   "a": "cs_atr_14_pct",
+   "b": "cs_parkinson_20",
+   "abs_corr": 0.9843853164356356
+  },
+  {
+   "a": "cs_atr_14_pct",
+   "b": "cs_rv_60",
+   "abs_corr": 0.964149277562927
+  },
+  {
+   "a": "cs_parkinson_20",
+   "b": "cs_rv_20",
+   "abs_corr": 0.9636466187868116
+  },
+  {
+   "a": "cs_atr_14_pct",
+   "b": "cs_rv_20",
+   "abs_corr": 0.9548971574546109
+  },
+  {
+   "a": "cs_parkinson_20",
+   "b": "cs_rv_60",
+   "abs_corr": 0.9489848889168593
+  },
+  {
+   "a": "atr_14_pct",
+   "b": "rv_20",
+   "abs_corr": 0.947822912777233
+  },
+  {
+   "a": "atr_14_pct",
+   "b": "parkinson_20",
+   "abs_corr": 0.9456673599750235
+  },
+  {
+   "a": "parkinson_20",
+   "b": "rv_20",
+   "abs_corr": 0.9431700609831717
+  },
+  {
+   "a": "cs_rv_20",
+   "b": "cs_rv_60",
+   "abs_corr": 0.9366930992353333
+  },
+  {
+   "a": "atr_14_pct",
+   "b": "garman_klass_20",
+   "abs_corr": 0.9349889166265014
+  },
+  {
+   "a": "rv_10",
+   "b": "rv_20",
+   "abs_corr": 0.9338463380783985
+  },
+  {
+   "a": "cs_rv_10",
+   "b": "cs_rv_20",
+   "abs_corr": 0.9322031127209283
+  },
+  {
+   "a": "atr_14_pct",
+   "b": "rv_60",
+   "abs_corr": 0.9199546237113849
+  },
+  {
+   "a": "garman_klass_20",
+   "b": "rv_20",
+   "abs_corr": 0.9182883703568154
+  },
+  {
+   "a": "atr_14_pct",
+   "b": "rv_10",
+   "abs_corr": 0.9154872254123575
+  },
+  {
+   "a": "cs_atr_14_pct",
+   "b": "cs_rv_10",
+   "abs_corr": 0.9139628835574783
+  },
+  {
+   "a": "rv_10",
+   "b": "rv_5",
+   "abs_corr": 0.9135383574592575
+  },
+  {
+   "a": "cs_parkinson_20",
+   "b": "cs_rv_10",
+   "abs_corr": 0.9088299383468016
+  },
+  {
+   "a": "rv_20",
+   "b": "rv_60",
+   "abs_corr": 0.8935167581520107
+  },
+  {
+   "a": "cs_ret60_rel",
+   "b": "ret_60",
+   "abs_corr": 0.8911011293042109
+  },
+  {
+   "a": "cs_ret20_rel",
+   "b": "ret_20",
+   "abs_corr": 0.8862744712675908
+  },
+  {
+   "a": "parkinson_20",
+   "b": "rv_10",
+   "abs_corr": 0.884208514383287
+  },
+  {
+   "a": "cs_rv_10",
+   "b": "cs_rv_60",
+   "abs_corr": 0.8836210525628307
+  },
+  {
+   "a": "cs_rv_10",
+   "b": "cs_rv_5",
+   "abs_corr": 0.8818469688066393
+  }
+ ],
+ "n_pairs_abs_corr_gt_0.95": 5,
+ "n_pairs_abs_corr_gt_0.90": 19,
+ "vif_top": [
+  {
+   "feature": "ret_20",
+   "vif": 1000000000000.0,
+   "r2_others": 0.9999999999999993
+  },
+  {
+   "feature": "body_frac",
+   "vif": 1000000000000.0,
+   "r2_others": 1.0
+  },
+  {
+   "feature": "upper_wick",
+   "vif": 1000000000000.0,
+   "r2_others": 1.0
+  },
+  {
+   "feature": "lower_wick",
+   "vif": 1000000000000.0,
+   "r2_others": 1.0
+  },
+  {
+   "feature": "cs_mkt_ret_20",
+   "vif": 1000000000000.0,
+   "r2_others": 0.999999999999997
+  },
+  {
+   "feature": "cs_ret20_rel",
+   "vif": 1000000000000.0,
+   "r2_others": 0.9999999999999992
+  },
+  {
+   "feature": "parkinson_20",
+   "vif": 686.1464400091238,
+   "r2_others": 0.9985425851659498
+  },
+  {
+   "feature": "garman_klass_20",
+   "vif": 539.9015406001971,
+   "r2_others": 0.9981478104343093
+  },
+  {
+   "feature": "atr_14_pct",
+   "vif": 73.20547521986087,
+   "r2_others": 0.9863398195695519
+  },
+  {
+   "feature": "cs_atr_14_pct",
+   "vif": 56.196157386115935,
+   "r2_others": 0.9822051889930989
+  },
+  {
+   "feature": "rv_20",
+   "vif": 52.70888859766501,
+   "r2_others": 0.9810278678491373
+  },
+  {
+   "feature": "cs_parkinson_20",
+   "vif": 45.650076789655266,
+   "r2_others": 0.9780942318102166
+  },
+  {
+   "feature": "cs_rv_20",
+   "vif": 24.89446335311404,
+   "r2_others": 0.9598304255120683
+  },
+  {
+   "feature": "rv_60",
+   "vif": 23.379875434233803,
+   "r2_others": 0.957228172459133
+  },
+  {
+   "feature": "cs_rv_60",
+   "vif": 20.851399612073234,
+   "r2_others": 0.9520415886413214
+  },
+  {
+   "feature": "rv_10",
+   "vif": 17.184279098907854,
+   "r2_others": 0.9418072766250896
+  },
+  {
+   "feature": "cs_vol_rel",
+   "vif": 16.124229561745366,
+   "r2_others": 0.9379815329364639
+  },
+  {
+   "feature": "ret_60",
+   "vif": 12.36479656877987,
+   "r2_others": 0.9191252363565026
+  },
+  {
+   "feature": "cs_rv_10",
+   "vif": 12.28721021969004,
+   "r2_others": 0.9186145608221533
+  },
+  {
+   "feature": "drawdown_20",
+   "vif": 11.914978802902139,
+   "r2_others": 0.9160720286169179
+  }
+ ],
+ "vif_gt10": [
+  "ret_20",
+  "body_frac",
+  "upper_wick",
+  "lower_wick",
+  "cs_mkt_ret_20",
+  "cs_ret20_rel",
+  "parkinson_20",
+  "garman_klass_20",
+  "atr_14_pct",
+  "cs_atr_14_pct",
+  "rv_20",
+  "cs_parkinson_20",
+  "cs_rv_20",
+  "rv_60",
+  "cs_rv_60",
+  "rv_10",
+  "cs_vol_rel",
+  "ret_60",
+  "cs_rv_10",
+  "drawdown_20",
+  "cs_ret60_rel"
+ ],
+ "vif_gt5": [
+  "ret_20",
+  "body_frac",
+  "upper_wick",
+  "lower_wick",
+  "cs_mkt_ret_20",
+  "cs_ret20_rel",
+  "parkinson_20",
+  "garman_klass_20",
+  "atr_14_pct",
+  "cs_atr_14_pct",
+  "rv_20",
+  "cs_parkinson_20",
+  "cs_rv_20",
+  "rv_60",
+  "cs_rv_60",
+  "rv_10",
+  "cs_vol_rel",
+  "ret_60",
+  "cs_rv_10",
+  "drawdown_20",
+  "cs_ret60_rel",
+  "zscore_20",
+  "drawup_20",
+  "rv_5",
+  "cs_zscore_20",
+  "sma_ratio_20_60",
+  "zscore_50",
+  "cs_rv_5",
+  "vol_of_vol_20_60",
+  "cs_drawdown_20",
+  "cs_ret_20"
+ ]
+}

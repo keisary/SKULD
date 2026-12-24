@@ -41,8 +41,17 @@ Phase 0 (données/features/harnais) ──► Phase 1 (baselines) ──► ┬�
   mom 12-1 0.124, meanrev5 0.083, trend 20/60 −0.142, lowvol −0.512 (tous ≈ nuls/négatifs) ;
   `docs/EXP_VOL_V3B.md` : σ_combo (HAR×GJR) QLIKE 0.440/0.295 vs rv20 0.541/0.437, 5/5 folds,
   cov90 cal 0.903/0.907.
-- ⏳ **Prochaine étape : Phase 2 (approche 1 — tabulaire+lambdarank) et Phase 3 (approche 2 —
-  réseau panel), en parallèle dans deux worktrees `wt/v3-a1` / `wt/v3-a2` depuis `main`.**
+- ✅ **Phases 2 et 3 faites (24/12/2026, merges `4e029f3` / `0f59e20`, N=20)** — `docs/EXP_V3_APPROACH1.md`,
+  `docs/EXP_V3_APPROACH2.md` :
+  - A1 : G_rank **FAIL** (lambdarank SR −0.25, MSE control IC 0.046 t 2.58, fix300 0.318) ;
+    G_spec PASS (pooled specialists SR **0.760**, t 5.90, IC 0.079, folds 5/5, α t 1.67, DSR 0.715) ;
+    G_dir PASS marginal (AUC 0.529) ; G_dist PASS (CRPS 0.025425 < GARCH recal 0.025602, 5/5 folds).
+  - A2 : Panel MLP SR 0.525 (IC 0.047 t 2.54) ; **Transformer SR 0.737 > EW 0.663** (IC 0.063 t 2.95,
+    folds 5/5, null passé) **mais β 0.465 → α t 1.53, couvert 0.318, DSR 0.807, seeds dispersés**.
+  - Verdict : aucun système retenu (α t > 2 et DSR ≥ 0.95 non atteints) ; meilleurs candidats :
+    pooled specialists (A1) et Transformer panel (A2).
+- ⏳ **Prochaine étape : Phase 4** — décision d'architecture, validation (sensibilité, null, ×2/×3,
+  seeds, SPA), coûts Exness réels + capacité, paper trading.
 
 ---
 

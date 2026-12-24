@@ -1,38 +1,42 @@
 # STATUS — SKULD v3 Phase 2, approche A1 (worktree `wt/v3-a1`)
 
-Mise à jour : 23/12/2026 (en cours).
+Mise à jour : 23/12/2026 — **Phase 2 (A1) terminée**, tous les livrables commités.
 
 ## Fait
-- [x] Lecture brief + docs (briefs/v3_a1.md, ROADMAP_V3_WORK, METHODOLOGIE_V3, CADRAGE update,
-      PHASE0, EXP_BASELINES, EXP_VOL_V3B, REVIEW, TRIALS_V3) et du code de référence
-      (evalp, splits, exp_rank_cs, exp_vol_v3_31, exp_distrib_v3, baselines_v3).
-- [x] `scripts/v3a1_common.py` — helpers A1 : panneau v3 (ix, z_h20_cs, scale), make_X,
-      labels K=5, split interne par dates, harnais (run_cs_portfolio + EW bench + diagnostics +
-      IC + coûts x2/x3 + null permutation 100).
-- [x] **2.1** `scripts/exp_v3_rank.py` + `reports/exp_v3_rank.json` :
-      lambdarank h=20 (early stopping ndcg@10) : SR −0.250, t −0.65, α t −0.07, IC −0.0120 (t −0.66),
-      folds +0.93/+0.19/−2.24/+0.62/−1.14, DSR@3 0.055, null p 0.71 → **échec**.
-      Contrôle MSE : SR +0.226, t 1.13, α t −0.12, IC +0.0455 (t 2.58), folds +1.30/−0.02/+0.44/+0.67/−0.55,
-      DSR@3 0.451, null p 0.17 → IC > 0 mais pas d'alpha vs EW (EW même période 0.646, t 2.74).
-      Variante fix300 (sans early stopping) : SR +0.318, t 0.93, α t +1.37, IC +0.0143, DSR@3 0.574.
-      Diagnostic : IC de validation du ranker croît avec les itérations (0.02 → 0.05) alors que
-      ndcg@10 early stopping choisit 2..34 arbres (ndcg@10 plat 0.43-0.48).
+- [x] `scripts/v3a1_common.py` — helpers A1 (panneau v3, X, labels K=5, split, harnais).
+- [x] **2.1** `scripts/exp_v3_rank.py` + `reports/exp_v3_rank.json` + `docs/EXP_V3_RANK.md` :
+      lambdarank h=20 ES ndcg@10 : SR −0.250, IC −0.0120 (t −0.66), DSR@13 0.008 ;
+      contrôle MSE : SR +0.226, IC +0.0455 (t 2.58), α t −0.12, DSR@13 0.185 ;
+      variante fix300 : SR +0.318, α t 1.37, IC 0.0143 → G_rank FAIL (aucune tête).
+- [x] **2.2** `scripts/exp_v3_specialists.py` + `reports/exp_v3_specialists.json` :
+      spécialisés fx 0.146 / index 0.282 / metal −0.032 (Sharpe) ; poolé **0.760 (IC 0.0789, t 3.30,
+      DSR 0.715, null p 0.010, 5/5 folds)** ; comb_eq 0.573 (IC 0.0589) ; NNLS 0.180 (poids instables
+      0.83) → G_spec PASS (poolé & eq battent global et meilleur spécialisé).
+- [x] **2.3** `scripts/exp_v3_dir.py` + `reports/exp_v3_dir.json` : AUC 0.5289 (cal) / 0.5204 (brut),
+      Brier skill +0.0031, ECE 0.0168 ; portefeuille p−0.5 : SR 0.392, α t 0.12 → G_dir PASS marginal.
+- [x] **2.4** `scripts/exp_v3_dist.py` + `reports/exp_v3_dist.json` : CRPS combo_cal 0.025425 <
+      garch_recal 0.025602 < rv20 0.025994 (5/5 folds, DM −9.79), cov90 0.9005, PIT rejeté ;
+      enveloppe pinball M 0.006872 < ATR-14 0.006894, joint 90/90 0.8055 → G_dist PASS.
+- [x] **2.5** `scripts/v3_pipeline_a1.py` + `reports/v3_pipeline_a1.json` +
+      `docs/EXP_V3_APPROACH1.md` (verdict, gates, limites, **essais comptés N=13**).
+- [ ] Rien en cours.
 
-## En cours / reste
-- [ ] 2.2 spécialisés fx/index/metal + global + combinaison (stacking ridge sur OOF) — `scripts/exp_v3_specialists.py`
-- [ ] 2.3 directionnel (AUC) — `scripts/exp_v3_dir.py`
-- [ ] 2.4 distribution/queue + GARCH recal — `scripts/exp_v3_dist.py`
-- [ ] 2.5 pipeline + `docs/EXP_V3_APPROACH1.md` + `reports/v3_pipeline_a1.json`
-
-## Reprise
+## Reprise / re-exécution
 ```
 cd /d/SKULD_wt/v3-a1
-git status && git log --oneline -3
+git status && git log --oneline -6
 D:/SKULD/.venv/Scripts/python.exe -m pytest tests -q -p no:warnings
-D:/SKULD/.venv/Scripts/python.exe scripts/exp_v3_rank.py --skip-train
+# évaluations seules (prédictions déjà dans out/, ~10 min) :
+D:/SKULD/.venv/Scripts/python.exe scripts/v3_pipeline_a1.py --skip-train
+# tout ré-entraîner (~20 min) :
+D:/SKULD/.venv/Scripts/python.exe scripts/v3_pipeline_a1.py
 ```
 
 ## Notes
-- `out/` : prédictions 2.1 dans `out/preds_v3_rank_s0/h20/f{1..5}_s0.parquet` (colonnes mu_rank,
-  mu_rank300, mu_mse).
-- Essais comptés jusqu'ici : rank/lambdarank_h20, rank/mse_control_h20, rank/lambdarank_h20_fix300 (3).
+- `out/` (gitignoré) : `preds_v3_rank_s0/h20/f{1..5}_s0.parquet` (mu_rank, mu_rank300, mu_mse),
+  `preds_v3_spec_s0/h20/` (mu_mse, spec, g_rank, s_rank, mu_combo_eq, mu_combo_nnls) + `fits.json`,
+  `preds_v3_dir_s0/h20/` (p_raw, p_cal, y).
+- Essais comptés : N = 13 (liste dans `docs/EXP_V3_APPROACH1.md` §10 ; `reports/v3_pipeline_a1.json`
+  → `meta.trials`). DSR de tous les rapports calculés à N=13.
+- Le run de référence du pipeline a été fait avec `--skip-train` (prédictions des mêmes scripts,
+  même seed) ; la commande sans option ré-entraîne tout.

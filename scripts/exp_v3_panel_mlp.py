@@ -53,6 +53,9 @@ VARIANTS = {
                   "desc": "Panel MLP/DeepSets: encodeur partagé + mean-pooling inter-actifs + contexte de date"},
     "panel_flat": {"use_context": False, "use_pool": False,
                    "desc": "Ablation: MLP partagé par actif SANS pooling ni contexte de date"},
+    "panel_ctx_skip": {"use_context": True, "use_pool": True, "use_skip": True,
+                       "desc": "Panel MLP/DeepSets + contexte + skip linéaire direct features->score "
+                               "(corrige l'effondrement des canaux actif sous L2)"},
 }
 
 # Nombre d'essais comptés dans ce rapport (mis à jour par l'orchestrateur dans TRIALS_V3).
@@ -204,7 +207,8 @@ def train_fold(panel, X, C, fold, variant: str, seed: int, args) -> tuple[pd.Dat
     yv = val_s["y"].to_numpy("float64")
 
     model = PanelMLP(n_feat=X.shape[1], n_ctx=C.shape[1], hidden=(64, 32), head=32,
-                     use_context=cfg["use_context"], use_pool=cfg["use_pool"], seed=seed,
+                     use_context=bool(cfg["use_context"]), use_pool=bool(cfg["use_pool"]),
+                     use_skip=bool(cfg.get("use_skip", False)), seed=seed,
                      lr=args.lr, weight_decay=args.weight_decay, batch_dates=args.batch_dates,
                      max_epochs=args.max_epochs, patience=args.patience, verbose=args.verbose)
     hist = model.fit(Xf, Cf, yf, dcf, Xv, Cv, yv, dcv)
@@ -314,6 +318,8 @@ def main() -> int:
     ap.add_argument("--n-perm", type=int, default=100)
     ap.add_argument("--n-trials-extra", type=int, default=3,
                     help="essais de pré-sélection d'hyperparamètres (train/val fold f1) à compter")
+    ap.add_argument("--n-trials-total", type=int, default=None,
+                    help="N total A2 à utiliser pour le DSR (défaut: variantes + extra)")
     ap.add_argument("--skip-train", action="store_true")
     ap.add_argument("--skip-eval", action="store_true")
     ap.add_argument("--verbose", action="store_true")
@@ -323,7 +329,8 @@ def main() -> int:
 
     t0 = time.time()
     global N_TRIALS_COUNTED
-    N_TRIALS_COUNTED = len(args.variants) + int(args.n_trials_extra)
+    N_TRIALS_COUNTED = (int(args.n_trials_total) if args.n_trials_total is not None
+                        else len(args.variants) + int(args.n_trials_extra))
     pred_dir = Path(args.preds_dir) if args.preds_dir else OUT_PRED
     pred_dir.mkdir(parents=True, exist_ok=True)
     fold_names = args.folds or [f.name for f in FOLDS_1D_V3]
@@ -372,6 +379,8 @@ def main() -> int:
                               + [f"pré-sélection hyperparamètres (train/val fold f1): "
                                  f"{args.n_trials_extra} configs inspectées (lr/wd), 1 retenue "
                                  f"(lr={args.lr}, wd={args.weight_decay})"],
+            "n_trials_note": ("N total A2 (3.1 + 3.2) passé via --n-trials-total" if args.n_trials_total
+                              else "N = variantes évaluées + essais de pré-sélection"),
             "implementation": "NumPy pur (torch absent du venv projet, pip interdit) — "
                               "src/skuld/models_v3/panel_mlp.py",
             "environment": {"python": sys.version.split()[0], "numpy": np.__version__,

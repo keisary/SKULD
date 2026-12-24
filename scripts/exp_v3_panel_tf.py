@@ -42,7 +42,7 @@ Q = 0.15
 VAL_FRAC = 0.15
 SEEDS = (0, 1)
 SEQ_LEN = 60
-N_TRIALS_BASE = 5  # 3.1 : panel_ctx + panel_flat + 3 configs de pré-sélection (docs/EXP_V3_PANEL_MLP.md)
+N_TRIALS_BASE = 6  # 3.1 : panel_ctx + panel_flat + panel_ctx_skip + 3 pré-sélections (docs/EXP_V3_PANEL_MLP.md)
 
 evalp.FOLD_BOUNDS = FOLD_BOUNDS_V3
 CODE_SLOT = {c: i for i, c in enumerate(CODES_V3)}
@@ -153,6 +153,8 @@ def main() -> int:
     ap.add_argument("--grad-clip", type=float, default=5.0)
     ap.add_argument("--n-trials-extra", type=int, default=0,
                     help="essais supplémentaires de pré-sélection à compter")
+    ap.add_argument("--n-trials-total", type=int, default=None,
+                    help="N total A2 à utiliser pour le DSR (défaut: 6 + 1 + extra)")
     ap.add_argument("--skip-train", action="store_true")
     ap.add_argument("--skip-eval", action="store_true")
     ap.add_argument("--verbose", action="store_true")
@@ -160,7 +162,8 @@ def main() -> int:
     ap.add_argument("--preds-dir", default=None)
     args = ap.parse_args()
     t0 = time.time()
-    n_trials = N_TRIALS_BASE + 1 + int(args.n_trials_extra)  # +1 = variante panel_tf
+    n_trials = (int(args.n_trials_total) if args.n_trials_total is not None
+                else N_TRIALS_BASE + 1 + int(args.n_trials_extra))  # +1 = variante panel_tf
 
     pred_dir = Path(args.preds_dir) if args.preds_dir else OUT_PRED
     pred_dir.mkdir(parents=True, exist_ok=True)

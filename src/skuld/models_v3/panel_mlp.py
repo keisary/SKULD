@@ -56,14 +56,15 @@ class PanelMLP:
     """Shared-encoder MLP with mean-pooling across assets and date context."""
 
     def __init__(self, n_feat: int, n_ctx: int = 0, hidden=(64, 32), head: int = 32,
-                 use_context: bool = True, use_pool: bool = True, seed: int = 0,
-                 lr: float = 2e-3, weight_decay: float = 1e-2,
+                 use_context: bool = True, use_pool: bool = True, use_skip: bool = False,
+                 seed: int = 0, lr: float = 2e-3, weight_decay: float = 1e-2,
                  batch_dates: int = 24, max_epochs: int = 120, patience: int = 15,
                  verbose: bool = False):
         self.n_feat = int(n_feat)
         self.n_ctx = int(n_ctx) if use_context else 0
         self.use_context = bool(use_context)
         self.use_pool = bool(use_pool)
+        self.use_skip = bool(use_skip)
         self.hidden = tuple(int(h) for h in hidden)
         self.head = int(head)
         self.seed = int(seed)
@@ -92,6 +93,10 @@ class PanelMLP:
             "W3": he(din, self.head), "b3": np.zeros(self.head, dtype=np.float32),
             "W4": he(self.head, 1, scale=0.5), "b4": np.zeros(1, dtype=np.float32),
         }
+        if self.use_skip:
+            # chemin linéaire direct features -> score (wide & deep) : empêche l'effondrement
+            # des canaux spécifiques actif sous L2 quand le contexte porte tout le signal.
+            self.params["Ws"] = np.zeros((f, 1), dtype=np.float32)
         self._adam_m = {k: np.zeros_like(v) for k, v in self.params.items()}
         self._adam_v = {k: np.zeros_like(v) for k, v in self.params.items()}
         self._step = 0
@@ -114,6 +119,8 @@ class PanelMLP:
         z3 = Z @ p["W3"] + p["b3"]
         a3 = _relu(z3)
         out = (a3 @ p["W4"] + p["b4"]).ravel()
+        if self.use_skip:
+            out = out + (X @ p["Ws"]).ravel()
         if cache is not None:
             cache.update(dict(X=X, C=C, starts=starts, counts=counts, z1=z1, a1=a1, z2=z2, h=h,
                               Z=Z, z3=z3, a3=a3, out=out))
@@ -124,6 +131,8 @@ class PanelMLP:
         g = {}
         h2 = self.hidden[1]
         dout = dout.reshape(-1, 1).astype(np.float32)
+        if self.use_skip:
+            g["Ws"] = cache["X"].T @ dout
         g["W4"] = cache["a3"].T @ dout
         g["b4"] = dout.sum(axis=0)
         da3 = dout @ p["W4"].T

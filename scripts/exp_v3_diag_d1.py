@@ -189,11 +189,13 @@ def make_X_ext(df: pd.DataFrame, num_cols: list[str]) -> pd.DataFrame:
 
 def parse_head(d0_report: Path) -> dict:
     rep = json.loads(Path(d0_report).read_text(encoding="utf-8"))
-    name = rep["meta"]["retained_config"]          # e.g. mse_lr0.05_n300
-    obj = "lambdarank" if name.startswith("lambdarank") else "mse"
-    lr_part, n_part = name.split("_lr")[1].split("_n")
-    return {"name": name, "objective": obj, "lr": float(lr_part), "n_estimators": int(n_part),
-            "mean_val_ic": float(rep["val_summary"]["mean_val_ic"]["diag/d0/" + name])}
+    name = rep["meta"]["retained_config"]          # e.g. diag/d0/mse_lr0.05_n300 or mse_lr0.05_n300
+    short = name.split("/")[-1]
+    obj = "lambdarank" if short.startswith("lambdarank") else "mse"
+    lr_part, n_part = short.split("_lr")[1].split("_n")
+    key = name if name in rep["val_summary"]["mean_val_ic"] else "diag/d0/" + short
+    return {"name": short, "objective": obj, "lr": float(lr_part), "n_estimators": int(n_part),
+            "mean_val_ic": float(rep["val_summary"]["mean_val_ic"][key])}
 
 
 def _paths(out_root: Path, fold, seed: int):

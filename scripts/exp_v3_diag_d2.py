@@ -48,11 +48,13 @@ N_TRIALS = N_BEFORE_D2 + len(TRIALS)                    # 44
 def parse_head(d0_report: Path) -> dict:
     rep = json.loads(Path(d0_report).read_text(encoding="utf-8"))
     name = rep["meta"]["retained_config"]
-    obj = "lambdarank" if name.startswith("lambdarank") else "mse"
-    lr_part, n_part = name.split("_lr")[1].split("_n")
-    return {"name": name, "objective": obj, "lr": float(lr_part), "n_estimators": int(n_part),
-            "mean_val_ic": float(rep["val_summary"]["mean_val_ic"]["diag/d0/" + name]),
-            "baseline_eval": rep["eval"]["diag/d0/" + name]}
+    short = name.split("/")[-1]
+    key = name if name in rep["val_summary"]["mean_val_ic"] else "diag/d0/" + short
+    obj = "lambdarank" if short.startswith("lambdarank") else "mse"
+    lr_part, n_part = short.split("_lr")[1].split("_n")
+    return {"name": short, "objective": obj, "lr": float(lr_part), "n_estimators": int(n_part),
+            "mean_val_ic": float(rep["val_summary"]["mean_val_ic"][key]),
+            "baseline_eval": rep["eval"][key]}
 
 
 def cs_pct_centered(y: np.ndarray, ts) -> np.ndarray:

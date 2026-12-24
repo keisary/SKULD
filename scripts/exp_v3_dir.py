@@ -47,7 +47,7 @@ warnings.filterwarnings("ignore")
 H = C.H
 PRED_DIR = ROOT / "out" / "preds_v3_dir_s0"
 COUNTED = ["dir/binary_h20"]
-N_TRIALS = 9    # 3 (2.1) + 5 (2.2) + 1 (2.3) counted trials up to this report
+N_TRIALS = 10    # 3 (2.1) + 6 (2.2) + 1 (2.3) counted trials up to this report
 
 
 def _logit(p, eps: float = 1e-6) -> np.ndarray:

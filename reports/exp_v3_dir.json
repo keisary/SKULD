@@ -2,7 +2,7 @@
  "meta": {
   "experiment": "SKULD v3 phase 2.3 - directional head h=20, LightGBM binary on sign(r_h20), Platt calibrated",
   "worktree": "D:\\SKULD_wt\\v3-a1",
-  "git_commit": "ba3d1bf",
+  "git_commit": "e1bc44a",
   "h": 20,
   "target": "y = 1{r_h20 > 0} (absolute direction per instrument)",
   "features": "54 FEATURES_V3 + categorical code/cls (same X as 2.1)",
@@ -18,7 +18,7 @@
    "f5"
   ],
   "seed": 0,
-  "n_trials": 9,
+  "n_trials": 13,
   "counted_trials": [
    "dir/binary_h20"
   ],
@@ -41,7 +41,7 @@
    "train_base_rate": 0.5263692181743758,
    "val_base_rate": 0.5009189299571166,
    "test_base_rate": 0.5200160395642585,
-   "elapsed_s": 2.5
+   "elapsed_s": 29.6
   },
   "f2": {
    "fold": "f2",
@@ -58,7 +58,7 @@
    "train_base_rate": 0.5261328628979173,
    "val_base_rate": 0.5330863196896891,
    "test_base_rate": 0.5855769230769231,
-   "elapsed_s": 3.4
+   "elapsed_s": 29.3
   },
   "f3": {
    "fold": "f3",
@@ -75,7 +75,7 @@
    "train_base_rate": 0.5346337840494549,
    "val_base_rate": 0.5392017281162551,
    "test_base_rate": 0.5265718799368089,
-   "elapsed_s": 2.9
+   "elapsed_s": 32.5
   },
   "f4": {
    "fold": "f4",
@@ -92,7 +92,7 @@
    "train_base_rate": 0.5340916501308889,
    "val_base_rate": 0.5448039555863984,
    "test_base_rate": 0.5653227309436542,
-   "elapsed_s": 3.4
+   "elapsed_s": 41.1
   },
   "f5": {
    "fold": "f5",
@@ -109,7 +109,7 @@
    "train_base_rate": 0.5381399870382372,
    "val_base_rate": 0.5377041584617167,
    "test_base_rate": 0.5417909500539443,
-   "elapsed_s": 5.5
+   "elapsed_s": 40.8
   }
  },
  "metrics": {
@@ -382,7 +382,7 @@
  },
  "portfolio_rule": {
   "tag": "dir_portfolio_rule",
-  "n_trials": 9,
+  "n_trials": 13,
   "n_periods": 128,
   "sharpe": 0.39194451729551694,
   "t_hac": 2.212577473658792,
@@ -448,7 +448,7 @@
   "turnover": 1.2934184806252351,
   "cost_per_period": 0.00030061363802353356,
   "gross_sharpe": 0.4408435778473462,
-  "dsr_counted": 0.39395840403691973,
+  "dsr_counted": 0.32755276762987495,
   "dsr15": 0.3042463200452321,
   "dsr30": 0.2098838780188132,
   "dsr50": 0.15761746700324336,
@@ -529,5 +529,5 @@
   },
   "n_names_mean": 30.124031007751938
  },
- "_elapsed_s": 105.0
+ "_elapsed_s": 310.6
 }

@@ -2,7 +2,7 @@
  "meta": {
   "experiment": "SKULD v3 phase 2.1 - cross-sectional rank head, LightGBM lambdarank h=20 (+ MSE control)",
   "worktree": "D:\\SKULD_wt\\v3-a1",
-  "git_commit": "4c91fcb",
+  "git_commit": "e1bc44a",
   "h": 20,
   "q": 0.15,
   "k_quantiles": 5,
@@ -28,7 +28,7 @@
   "score": "mu_rank (raw lambdarank prediction; per-date rank transform is monotone -> same portfolio)",
   "portfolio": "evalp.run_cs_portfolio q=0.15 invvol scale=rv_20*sqrt(20) min_names=10 spreads_v3 cost x1",
   "null": "permutation, score shuffled within each date, 100 draws, seed 0",
-  "n_trials": 3,
+  "n_trials": 13,
   "counted_trials": [
    "rank/lambdarank_h20",
    "rank/mse_control_h20",
@@ -59,7 +59,7 @@
    "pred_std_rank": 0.248915964435621,
    "pred_std_rank300": 0.7080799110339068,
    "pred_std_mse": 0.04326616798082455,
-   "elapsed_s": 10.7
+   "elapsed_s": 18.5
   },
   "f2": {
    "fold": "f2",
@@ -80,7 +80,7 @@
    "pred_std_rank": 0.2688807645920378,
    "pred_std_rank300": 0.6579094625223878,
    "pred_std_mse": 0.08104718409975158,
-   "elapsed_s": 11.7
+   "elapsed_s": 19.4
   },
   "f3": {
    "fold": "f3",
@@ -101,7 +101,7 @@
    "pred_std_rank": 0.20787161871025492,
    "pred_std_rank300": 0.6475060695706092,
    "pred_std_mse": 0.014084160802598247,
-   "elapsed_s": 10.1
+   "elapsed_s": 14.4
   },
   "f4": {
    "fold": "f4",
@@ -122,7 +122,7 @@
    "pred_std_rank": 0.0557194534221802,
    "pred_std_rank300": 0.5214970255472864,
    "pred_std_mse": 0.014023854315866294,
-   "elapsed_s": 15.1
+   "elapsed_s": 11.7
   },
   "f5": {
    "fold": "f5",
@@ -143,13 +143,13 @@
    "pred_std_rank": 0.03474287304593996,
    "pred_std_rank300": 0.5614713791511627,
    "pred_std_mse": 0.10938885117287069,
-   "elapsed_s": 15.3
+   "elapsed_s": 15.2
   }
  },
  "eval": {
   "rank_lambdarank": {
    "tag": "rank_lambdarank",
-   "n_trials": 3,
+   "n_trials": 13,
    "n_periods": 128,
    "sharpe": -0.24994060194416418,
    "t_hac": -0.645023158229701,
@@ -215,7 +215,7 @@
    "turnover": 1.284797403581952,
    "cost_per_period": 0.0003310979630775768,
    "gross_sharpe": -0.17324218364741972,
-   "dsr_counted": 0.055147124166916715,
+   "dsr_counted": 0.007720513774295363,
    "dsr15": 0.006437752576831638,
    "dsr30": 0.002711135293174132,
    "dsr50": 0.001452417702958361,
@@ -298,7 +298,7 @@
   },
   "mse_control": {
    "tag": "mse_control",
-   "n_trials": 3,
+   "n_trials": 13,
    "n_periods": 128,
    "sharpe": 0.22603492169660475,
    "t_hac": 1.1259915042077353,
@@ -364,7 +364,7 @@
    "turnover": 1.3555497299032364,
    "cost_per_period": 0.0002727820296876769,
    "gross_sharpe": 0.2741211278939526,
-   "dsr_counted": 0.45114461751175494,
+   "dsr_counted": 0.18532991602357107,
    "dsr15": 0.16943340457659345,
    "dsr30": 0.1090992686353543,
    "dsr50": 0.07844342195193847,
@@ -447,7 +447,7 @@
   },
   "rank_lambdarank_fix300": {
    "tag": "rank_lambdarank_fix300",
-   "n_trials": 3,
+   "n_trials": 13,
    "n_periods": 128,
    "sharpe": 0.31797495997772074,
    "t_hac": 0.9324673002552586,
@@ -513,7 +513,7 @@
    "turnover": 1.4309796267060109,
    "cost_per_period": 0.00036493668830380946,
    "gross_sharpe": 0.3788125299666543,
-   "dsr_counted": 0.5742558283768956,
+   "dsr_counted": 0.20358770362552503,
    "dsr15": 0.18158668612222045,
    "dsr30": 0.10186989990173784,
    "dsr50": 0.06509186294510186,
@@ -595,5 +595,5 @@
    "n_names_mean": 30.124031007751938
   }
  },
- "_elapsed_s": 133.5
+ "_elapsed_s": 197.7
 }

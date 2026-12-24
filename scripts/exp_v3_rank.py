@@ -50,7 +50,7 @@ warnings.filterwarnings("ignore")
 H = C.H
 PRED_DIR = ROOT / "out" / "preds_v3_rank_s0"
 COUNTED = ["rank/lambdarank_h20", "rank/mse_control_h20", "rank/lambdarank_h20_fix300"]
-N_TRIALS = len(COUNTED)     # counted trials up to this report (final N is set by the pipeline)
+N_TRIALS = len(COUNTED)     # 3 counted trials in 2.1 (final N is set by the pipeline)
 FIXED_ITERS = 300           # diagnostic variant: fixed trees, no early stopping
 
 

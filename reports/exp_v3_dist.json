@@ -2,7 +2,7 @@
  "meta": {
   "experiment": "SKULD v3 phase 2.4 - t(nu)*s*sigma_combo roll-forward (+ GARCH recal comparator, rv20) and candle envelope M/A on the sigma_combo scale, h=20",
   "worktree": "D:\\SKULD_wt\\v3-a1",
-  "git_commit": "83d5181",
+  "git_commit": "e1bc44a",
   "h": 20,
   "levels": [
    0.05,
@@ -29,7 +29,7 @@
    "f4",
    "f5"
   ],
-  "n_trials": 11,
+  "n_trials": 13,
   "counted_trials": [
    "dist/t_nu_s_sigma_combo_rf_h20",
    "dist/envelope_M_A_sigma_combo_rf_h20"
@@ -217,5 +217,5 @@
    "s_garch": 0.9824962202562391
   }
  },
- "_elapsed_s": 53.8
+ "_elapsed_s": 46.7
 }

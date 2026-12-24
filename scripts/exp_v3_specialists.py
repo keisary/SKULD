@@ -68,9 +68,9 @@ GLOBAL_PRED_DIR = ROOT / "out" / "preds_v3_rank_s0"
 N_BLOCKS = 4
 RIDGE_ALPHA = 1.0
 MIN_NAMES_CLASS = 5
-COUNTED = ["spec/fx_h20", "spec/index_h20", "spec/metal_h20",
+COUNTED = ["spec/fx_h20", "spec/index_h20", "spec/metal_h20", "spec/pooled_h20",
            "spec/combination_eq_h20", "spec/combination_nnls_h20"]
-N_TRIALS = 8    # 3 (2.1) + 5 (2.2) counted trials up to this report
+N_TRIALS = 9    # 3 (2.1) + 6 (2.2) counted trials up to this report
 
 
 def _prep(df: pd.DataFrame) -> pd.DataFrame:
@@ -316,6 +316,7 @@ def run(args) -> dict:
     }
     specs = [("global_mse", None, "mu_mse", 10), ("spec_fx", "fx", "spec", MIN_NAMES_CLASS),
              ("spec_index", "index", "spec", MIN_NAMES_CLASS), ("spec_metal", "metal", "spec", MIN_NAMES_CLASS),
+             ("specialists_pooled", None, "spec", 10),
              ("combination_eq", None, "mu_combo_eq", 10), ("combination_nnls", None, "mu_combo_nnls", 10)]
     for name, cls, col, mn in specs:
         if cls is None:

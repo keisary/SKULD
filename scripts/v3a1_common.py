@@ -147,7 +147,8 @@ def _sharpe(x, h: int = H) -> float:
     return float(s.mean() / s.std(ddof=1) * np.sqrt(252.0 / float(h)))
 
 
-def perm_null(d: pd.DataFrame, pret, spreads, n_perm: int = 100, seed: int = 0) -> dict:
+def perm_null(d: pd.DataFrame, pret, spreads, n_perm: int = 100, seed: int = 0,
+              min_names: int = 10) -> dict:
     """Permutation null: shuffle the score within each date, rebuild weights, same costs."""
     rng = np.random.default_rng(int(seed))
     sharpes = []
@@ -155,7 +156,7 @@ def perm_null(d: pd.DataFrame, pret, spreads, n_perm: int = 100, seed: int = 0) 
         x = d[["ts", "code", "score", "scale"]].copy()
         x["score"] = x.groupby("ts", observed=True)["score"].transform(lambda s: rng.permutation(s.to_numpy()))
         pnl, _det = evalp.run_cs_portfolio(x, pret, q=Q, weight_mode="invvol", spreads=spreads,
-                                           cost_mult=1.0, min_names=10, scale_col="scale")
+                                           cost_mult=1.0, min_names=int(min_names), scale_col="scale")
         if len(pnl) > 5 and pnl.std(ddof=1) > 0:
             sharpes.append(float(pnl.mean() / pnl.std(ddof=1) * np.sqrt(252.0 / H)))
     arr = np.asarray(sharpes, dtype=float)
@@ -167,7 +168,7 @@ def perm_null(d: pd.DataFrame, pret, spreads, n_perm: int = 100, seed: int = 0) 
 
 
 def portfolio_eval(d: pd.DataFrame, pret, spreads, n_trials: int, n_perm: int = 100,
-                   perm_seed: int = 0, tag: str = "") -> dict:
+                   perm_seed: int = 0, tag: str = "", min_names: int = 10) -> dict:
     """Full v3 harness evaluation of a scored frame d[ts, code, score, scale, r_h]."""
     d = d[["ts", "code", "score", "scale", "r_h"]].copy()
     for c in ("score", "scale"):
@@ -177,7 +178,7 @@ def portfolio_eval(d: pd.DataFrame, pret, spreads, n_trials: int, n_perm: int = 
 
     pnl, detail = evalp.run_cs_portfolio(d[["ts", "code", "score", "scale"]], pret, q=Q,
                                          weight_mode="invvol", spreads=spreads, cost_mult=1.0,
-                                         min_names=10, scale_col="scale")
+                                         min_names=int(min_names), scale_col="scale")
     st = evalp.summarize(pnl, detail, h=H, n_trials=int(n_trials))
     bench, bdet = evalp.ew_benchmark(d[["ts", "code"]], pret, spreads=spreads, cost_mult=1.0)
     bst = evalp.summarize(bench, bdet, h=H)
@@ -206,11 +207,11 @@ def portfolio_eval(d: pd.DataFrame, pret, spreads, n_trials: int, n_perm: int = 
     for cm in (2, 3):
         p2, _d2 = evalp.run_cs_portfolio(d[["ts", "code", "score", "scale"]], pret, q=Q,
                                          weight_mode="invvol", spreads=spreads, cost_mult=float(cm),
-                                         min_names=10, scale_col="scale")
+                                         min_names=int(min_names), scale_col="scale")
         s2 = evalp.summarize(p2, None, h=H)
         costs[f"x{cm}"] = {"sharpe": s2.get("sharpe"), "t_hac": s2.get("t_hac"), "ann_ret": s2.get("ann_ret")}
 
-    nul = perm_null(d, pret, spreads, n_perm=n_perm, seed=perm_seed)
+    nul = perm_null(d, pret, spreads, n_perm=n_perm, seed=perm_seed, min_names=int(min_names))
     obs = st.get("sharpe")
     if nul.get("n", 0) > 0 and obs is not None and np.isfinite(obs):
         arr = np.asarray(nul.pop("sharpes"), dtype=float)

@@ -56,7 +56,7 @@ H = 20
 LEVELS = np.array([0.05, 0.25, 0.5, 0.75, 0.95])
 NU_GRID = [3.5, 4.0, 5.0, 6.0, 8.0, 12.0]
 COUNTED = ["dist/t_nu_s_sigma_combo_rf_h20", "dist/envelope_M_A_sigma_combo_rf_h20"]
-N_TRIALS = 11   # 3 (2.1) + 5 (2.2) + 1 (2.3) + 2 (2.4) counted trials up to this report
+N_TRIALS = 13   # 3 (2.1) + 6 (2.2) + 1 (2.3) + 2 (2.4) + 1 rejected design, counted conservatively
 
 
 def _z(levels: np.ndarray, nu: float) -> np.ndarray:

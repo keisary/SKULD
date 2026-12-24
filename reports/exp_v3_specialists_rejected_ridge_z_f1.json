@@ -1,0 +1,14 @@
+{
+ "note": "Transcript of the rejected combination design (unconstrained ridge of z_h20_cs on the per-date percentile ranks of global and class-specialist OOF predictions), evaluated on fold f1 ONLY before the full evaluation. It was discarded because the OOF fit gave a negative weight to the global score (b_global -0.067) and the resulting combination was the reverse of the global ranking. Counted conservatively as trial #10 in docs/EXP_V3_APPROACH1.md. Source: scripts/exp_v3_specialists.py (first version, fold f1 smoke run, n_perm=10).",
+ "fold": "f1",
+ "ridge_coef": {"a": -0.0028, "b_global": -0.067, "b_specialist": 0.004},
+ "spec_share": -0.069,
+ "oof_ic_f1": {"g_oof": 0.0044, "s_oof": 0.0119, "combo": 0.0028},
+ "eval_f1_only": {
+  "global_mse": {"sharpe": 1.305, "t_hac": 3.16, "t_alpha": 2.70, "ic": 0.0614, "n_periods": 26},
+  "spec_fx": {"sharpe": -1.002, "t_hac": -3.36, "t_alpha": -3.71, "ic": -0.0686, "n_periods": 26},
+  "spec_index": {"sharpe": 0.293, "t_hac": 0.56, "t_alpha": 0.82, "ic": 0.1299, "n_periods": 25},
+  "spec_metal": {"sharpe": 0.450, "t_hac": 1.66, "t_alpha": 1.54, "ic": 0.1863, "n_periods": 26},
+  "combination_ridge_z": {"sharpe": -1.336, "t_hac": -3.63, "t_alpha": -3.05, "ic": -0.0672, "n_periods": 26}
+ }
+}

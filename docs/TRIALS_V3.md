@@ -15,7 +15,9 @@ N=203 — il reste la référence de la phase 2, pas de la v3).
 | Phase 1 (23/12) | baselines naïves + σ_combo (HAR×GJR) — références | 0 (références) | **0** |
 | Phase 2 (wt/v3-a1, 23-24/12) | `docs/EXP_V3_APPROACH1.md` §10 — lambdarank, MSE control, fix300, spécialisés fx/index/metal, pooled, comb_eq, NNLS, ridge rejeté, directionnel, dist (13 essais) | 13 | **13** |
 | Phase 3 (wt/v3-a2, 23-24/12) | `docs/EXP_V3_APPROACH2.md` — 3 variantes panel_ctx (+ablations) + 3 pré-sélections + 1 panel_tf (7 essais) | 7 | **20** |
-| **Total compté au 24/12/2026** | | | **20** |
+| Phase 3bis (wt/v3-a2g, 24/12) | `docs/EXP_V3_PANEL_TF_TORCH.md` — port torch GPU ListNet, éval bêta-neutre ListNet, variante torch MSE (3 essais : SR 1.015 α t 3.39 DSR@22 0.917 sur la 3e) | 3 | **23** |
+| Diagnostic (wt/v3-diag, 24/12) | `docs/EXP_V3_DIAG.md` — D0 grille 18 configs (n_estimators × lr × objectif), D1 features cross-asset (1), D2 labels alternatifs (2), D3 ablation obligations (1) | 22 | **45** |
+| **Total compté au 24/12/2026** | | | **45** |
 
 ## À venir (à compléter vague par vague)
 

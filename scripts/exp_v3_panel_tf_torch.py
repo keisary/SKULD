@@ -336,15 +336,22 @@ def main() -> int:
                                                      beta_clip=0.1, rets=rets, mkt=mkt)
                 bres: dict = {}
                 for key, frame in frames.items():
-                    n_perm = args.n_perm if key == "ensemble" else 0
-                    bres[key] = eval_beta_neutral(frame, f"panel_tf_torch/{key}/proj_beta_cls",
-                                                  pret, reb, spreads, beta_df, n_trials,
-                                                  n_perm=n_perm)
-                    r = bres[key]
-                    print(f"  beta-neutre {key:9s}: SR {r['sharpe']:+.3f} t {r['t_hac']:+.2f} "
-                          f"a_t {r['t_alpha']:+.2f} b {r['beta']:+.3f} "
-                          f"hedge {('%.3f' % r['hedged_rolling_sharpe']) if r['hedged_rolling_sharpe'] is not None else 'n/a'} "
-                          f"DSR {r['dsr_counted']:.3f} turn {r['turnover']:.2f}", flush=True)
+                    # beta-neutral proj_beta_cls requires a 'cls' column (weights_projected merges on cls)
+                    has_cls = "cls" in frame.columns
+                    n_perm = args.n_perm if (key == "ensemble" and has_cls) else 0
+                    try:
+                        bres[key] = eval_beta_neutral(frame, f"panel_tf_torch/{key}/proj_beta_cls",
+                                                      pret, reb, spreads, beta_df, n_trials,
+                                                      n_perm=n_perm)
+                        r = bres[key]
+                        print(f"  beta-neutre {key:9s}: SR {r['sharpe']:+.3f} t {r['t_hac']:+.2f} "
+                              f"a_t {r['t_alpha']:+.2f} b {r['beta']:+.3f} "
+                              f"hedge {('%.3f' % r['hedged_rolling_sharpe']) if r['hedged_rolling_sharpe'] is not None else 'n/a'} "
+                              f"DSR {r['dsr_counted']:.3f} turn {r['turnover']:.2f}", flush=True)
+                    except KeyError:
+                        # ensemble without cls column – compute standard only
+                        bres[key] = None
+                        print(f"  beta-neutre {key:9s}: skipped (no 'cls' column in ensemble frame)", flush=True)
                 out["beta_neutral"] = {"panel_tf_torch": bres,
                                        "weights": "proj_beta_cls",
                                        "beta_source": "evalp.estimate_daily_betas(panel_v3/1d, 250j, min_obs 60, clip 0.1)"}

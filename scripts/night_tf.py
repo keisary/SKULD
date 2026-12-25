@@ -53,6 +53,7 @@ def train_fold(panel, X, fold, seed: int, args) -> tuple[pd.DataFrame, dict]:
         batch_dates=args.batch_dates, max_epochs=args.max_epochs, patience=args.patience,
         grad_clip=args.grad_clip, loss_mode=args.loss_mode, tau=args.tau, mse_weight=args.mse_weight,
         dropout=args.dropout, cosine=args.cosine, early_stop=args.early_stop, ic_roll=args.ic_roll,
+        min_epochs=args.min_epochs,
         device=None if args.device == "auto" else args.device, verbose=False)
     hist = model.fit(Xstd, fit["rows"], fit["cs"], fit["dts"], yf,
                      Xstd, val["rows"], val["cs"], val["dts"], yv)
@@ -83,6 +84,7 @@ def train_fold(panel, X, fold, seed: int, args) -> tuple[pd.DataFrame, dict]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", required=True)
+    ap.add_argument("--features", default="base", choices=["base", "d1exog"])
     ap.add_argument("--folds", nargs="+", default=None)
     ap.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS_DEFAULT))
     ap.add_argument("--patch", type=int, default=5)
@@ -93,7 +95,8 @@ def main() -> int:
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--cosine", action="store_true")
     ap.add_argument("--early-stop", default="ic", choices=["ic", "mse"])
-    ap.add_argument("--ic-roll", type=int, default=3)
+    ap.add_argument("--ic-roll", type=int, default=5)
+    ap.add_argument("--min-epochs", type=int, default=5)
     ap.add_argument("--loss-mode", default="mse", choices=["mse", "listnet", "quantile5", "pairwise", "ic"])
     ap.add_argument("--tau", type=float, default=0.1)
     ap.add_argument("--mse-weight", type=float, default=0.0)
@@ -116,7 +119,13 @@ def main() -> int:
 
     panel = E.load_panel()
     panel["code_slot"] = panel["code"].map({c: i for i, c in enumerate(CODES_V3)}).astype("int64")
-    X, _C = E.build_inputs(panel)
+    if args.features == "base":
+        X, _C = E.build_inputs(panel)
+    else:
+        import night2_features as NF
+        panel, X, _names = NF.build_panel_X(panel)
+        panel["code_slot"] = panel["code"].map({c: i for i, c in enumerate(CODES_V3)}).astype("int64")
+        print(f"features d1exog: X {X.shape}", flush=True)
     dates = evalp.weekday_dates(panel["ts"])
     reb = evalp.rebalance_dates(dates, H)[:-1]
     pret = evalp.period_returns(TFT.PD, CODES_V3, reb)

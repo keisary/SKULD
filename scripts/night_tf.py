@@ -84,6 +84,7 @@ def train_fold(panel, X, fold, seed: int, args) -> tuple[pd.DataFrame, dict]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", required=True)
+    ap.add_argument("--features", default="base", choices=["base", "d1exog"])
     ap.add_argument("--folds", nargs="+", default=None)
     ap.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS_DEFAULT))
     ap.add_argument("--patch", type=int, default=5)
@@ -118,7 +119,13 @@ def main() -> int:
 
     panel = E.load_panel()
     panel["code_slot"] = panel["code"].map({c: i for i, c in enumerate(CODES_V3)}).astype("int64")
-    X, _C = E.build_inputs(panel)
+    if args.features == "base":
+        X, _C = E.build_inputs(panel)
+    else:
+        import night2_features as NF
+        panel, X, _names = NF.build_panel_X(panel)
+        panel["code_slot"] = panel["code"].map({c: i for i, c in enumerate(CODES_V3)}).astype("int64")
+        print(f"features d1exog: X {X.shape}", flush=True)
     dates = evalp.weekday_dates(panel["ts"])
     reb = evalp.rebalance_dates(dates, H)[:-1]
     pret = evalp.period_returns(TFT.PD, CODES_V3, reb)

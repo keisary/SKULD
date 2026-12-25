@@ -53,6 +53,7 @@ def train_fold(panel, X, fold, seed: int, args) -> tuple[pd.DataFrame, dict]:
         batch_dates=args.batch_dates, max_epochs=args.max_epochs, patience=args.patience,
         grad_clip=args.grad_clip, loss_mode=args.loss_mode, tau=args.tau, mse_weight=args.mse_weight,
         dropout=args.dropout, cosine=args.cosine, early_stop=args.early_stop, ic_roll=args.ic_roll,
+        min_epochs=args.min_epochs,
         device=None if args.device == "auto" else args.device, verbose=False)
     hist = model.fit(Xstd, fit["rows"], fit["cs"], fit["dts"], yf,
                      Xstd, val["rows"], val["cs"], val["dts"], yv)
@@ -93,7 +94,8 @@ def main() -> int:
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--cosine", action="store_true")
     ap.add_argument("--early-stop", default="ic", choices=["ic", "mse"])
-    ap.add_argument("--ic-roll", type=int, default=3)
+    ap.add_argument("--ic-roll", type=int, default=5)
+    ap.add_argument("--min-epochs", type=int, default=5)
     ap.add_argument("--loss-mode", default="mse", choices=["mse", "listnet", "quantile5", "pairwise", "ic"])
     ap.add_argument("--tau", type=float, default=0.1)
     ap.add_argument("--mse-weight", type=float, default=0.0)

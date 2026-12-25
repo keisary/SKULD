@@ -67,7 +67,7 @@ def daily_ic_np(pred: np.ndarray, y: np.ndarray, dates: np.ndarray) -> float:
 
 class PanelTransformerNight(PanelTransformerTorch):
     def __init__(self, *args, dropout: float = 0.0, cosine: bool = False,
-                 early_stop: str = "mse", ic_roll: int = 3, **kwargs):
+                 early_stop: str = "mse", ic_roll: int = 3, min_epochs: int = 1, **kwargs):
         lm = kwargs.get("loss_mode", "listnet")
         if lm == "ic":
             kwargs["loss_mode"] = "mse"  # parent validation; we restore self.loss_mode below
@@ -77,6 +77,7 @@ class PanelTransformerNight(PanelTransformerTorch):
         self.cosine = bool(cosine)
         self.early_stop = str(early_stop)
         self.ic_roll = max(1, int(ic_roll))
+        self.min_epochs = max(1, int(min_epochs))
         self.drop = nn.Dropout(self.dropout_p)
         self.scheduler = (torch.optim.lr_scheduler.CosineAnnealingLR(self.optimizer,
                                                                      T_max=self.max_epochs)
@@ -218,11 +219,16 @@ class PanelTransformerNight(PanelTransformerTorch):
                 tm = float(np.mean((pt - y) ** 2))
                 tr_logs.append({"epoch": epoch, "train_mse": tm})
 
+            warm = False
             if self.early_stop == "ic":
-                w = min(self.ic_roll, len(va_ic))
-                recent = [x for x in va_ic[-w:] if np.isfinite(x)]
-                score = float(np.mean(recent)) if recent else -float("inf")
-                improved = score > best_score + 1e-5
+                if len(va_ic) < self.min_epochs:
+                    score = float("nan")
+                    improved = False
+                    warm = True          # no patience/best update before min_epochs
+                else:
+                    recent = [x for x in va_ic[-self.ic_roll:] if np.isfinite(x)]
+                    score = float(np.mean(recent)) if recent else -float("inf")
+                    improved = score > best_score + 1e-5
             else:
                 score = vm
                 improved = vm < best_score - 1e-6
@@ -231,7 +237,7 @@ class PanelTransformerNight(PanelTransformerTorch):
                 best_epoch = epoch
                 bad = 0
                 best_state = {k: v.detach().to("cpu").clone() for k, v in self.state_dict().items()}
-            else:
+            elif not warm:
                 bad += 1
             if self.scheduler is not None:
                 self.scheduler.step()

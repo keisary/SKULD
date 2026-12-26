@@ -133,3 +133,17 @@ def build_panel_X(panel: pd.DataFrame):
     X = np.column_stack(parts).astype("float32")
     names = BASE_KEEP + list(new_cols) + EXOG_COLS
     return panel_d1, X, names
+
+def regime_matrix(panel: pd.DataFrame) -> np.ndarray:
+    """(n_rows, 3) regime FiLM matrix aligned with panel rows: [log VIX, US10Y-US2Y, cs_mkt_vol_20]."""
+    dates = pd.DatetimeIndex(sorted(panel["ts"].unique()))
+    ex = build_exog(dates)
+    reg = pd.DataFrame({"ts": dates,
+                        "z0": ex["x_vix_log"].to_numpy("float64"),
+                        "z1": ex["x_us_slope"].to_numpy("float64")})
+    mv = (panel.groupby("ts", observed=True)["cs_mkt_vol_20"].first()
+          .reindex(dates).to_numpy("float64"))
+    reg["z2"] = mv
+    reg = reg.fillna(0.0)
+    out = panel[["ts"]].merge(reg, on="ts", how="left")[["z0", "z1", "z2"]].to_numpy("float32")
+    return np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0).astype("float32")

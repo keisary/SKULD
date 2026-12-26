@@ -67,7 +67,8 @@ def daily_ic_np(pred: np.ndarray, y: np.ndarray, dates: np.ndarray) -> float:
 
 class PanelTransformerNight(PanelTransformerTorch):
     def __init__(self, *args, dropout: float = 0.0, cosine: bool = False,
-                 early_stop: str = "mse", ic_roll: int = 3, min_epochs: int = 1, **kwargs):
+                 early_stop: str = "mse", ic_roll: int = 3, min_epochs: int = 1,
+                 film: bool = False, **kwargs):
         lm = kwargs.get("loss_mode", "listnet")
         if lm == "ic":
             kwargs["loss_mode"] = "mse"  # parent validation; we restore self.loss_mode below
@@ -78,6 +79,16 @@ class PanelTransformerNight(PanelTransformerTorch):
         self.early_stop = str(early_stop)
         self.ic_roll = max(1, int(ic_roll))
         self.min_epochs = max(1, int(min_epochs))
+        # FiLM (Exp E): regime-conditioned modulation of the token embeddings.
+        # The regime vector is the LAST 3 columns of X: [log VIX, US10Y-US2Y slope, cs_mkt_vol_20]
+        # (standardised train-only by prep_fold like every other column).
+        self.film = bool(film)
+        if self.film:
+            self.film_fc = nn.Linear(3, 2 * self.d)
+            nn.init.zeros_(self.film_fc.weight)
+            nn.init.zeros_(self.film_fc.bias)
+            dev0 = next(self.parameters()).device
+            self.film_fc.to(dev0)
         self.drop = nn.Dropout(self.dropout_p)
         self.scheduler = (torch.optim.lr_scheduler.CosineAnnealingLR(self.optimizer,
                                                                      T_max=self.max_epochs)
@@ -89,6 +100,10 @@ class PanelTransformerNight(PanelTransformerTorch):
         M, L, _F = seq.shape
         tok = seq.reshape(M, self.T, self.F_in)
         E = self.embed(tok) + self.pos.unsqueeze(0)
+        if self.film:
+            reg = seq[:, -1, -3:]                       # (M, 3) current-date regime
+            gb = self.film_fc(reg)                       # (M, 2d), zero-init -> identity
+            E = E * (1.0 + gb[:, : self.d]).unsqueeze(1) + gb[:, self.d :].unsqueeze(1)
         Q = self.Wq(E); K = self.Wk(E); V = self.Wv(E)
         logits = torch.matmul(Q, K.transpose(1, 2)) * self.scale
         A = torch.softmax(logits, dim=-1)

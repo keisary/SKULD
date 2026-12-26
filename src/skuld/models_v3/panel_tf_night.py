@@ -68,7 +68,7 @@ def daily_ic_np(pred: np.ndarray, y: np.ndarray, dates: np.ndarray) -> float:
 class PanelTransformerNight(PanelTransformerTorch):
     def __init__(self, *args, dropout: float = 0.0, cosine: bool = False,
                  early_stop: str = "mse", ic_roll: int = 3, min_epochs: int = 1,
-                 film: bool = False, **kwargs):
+                 film: bool = False, n_heads: int = 1, n_layers: int = 1, **kwargs):
         lm = kwargs.get("loss_mode", "listnet")
         if lm == "ic":
             kwargs["loss_mode"] = "mse"  # parent validation; we restore self.loss_mode below
@@ -93,24 +93,70 @@ class PanelTransformerNight(PanelTransformerTorch):
         self.scheduler = (torch.optim.lr_scheduler.CosineAnnealingLR(self.optimizer,
                                                                      T_max=self.max_epochs)
                           if self.cosine else None)
+        # --- Chantier 2 options: multi-head temporal attention / stacked temporal blocks
+        self.n_heads = int(n_heads)
+        self.n_layers = int(n_layers)
+        if self.d % self.n_heads != 0:
+            raise ValueError("d_model must be divisible by n_heads")
+        self.head_dim = self.d // self.n_heads
+        if self.n_heads > 1 or self.n_layers > 1:
+            dev0 = next(self.parameters()).device
+            if self.n_layers > 1:
+                self.Wq_x = nn.ModuleList([nn.Linear(self.d, self.d, bias=False) for _ in range(self.n_layers - 1)])
+                self.Wk_x = nn.ModuleList([nn.Linear(self.d, self.d, bias=False) for _ in range(self.n_layers - 1)])
+                self.Wv_x = nn.ModuleList([nn.Linear(self.d, self.d, bias=False) for _ in range(self.n_layers - 1)])
+                self.ln1_x = nn.ModuleList([nn.LayerNorm(self.d, elementwise_affine=False) for _ in range(self.n_layers - 1)])
+                self.ff1_x = nn.ModuleList([nn.Linear(self.d, self.d_ff) for _ in range(self.n_layers - 1)])
+                self.ff2_x = nn.ModuleList([nn.Linear(self.d_ff, self.d) for _ in range(self.n_layers - 1)])
+                self.ln2_x = nn.ModuleList([nn.LayerNorm(self.d, elementwise_affine=False) for _ in range(self.n_layers - 1)])
+                for mods in (self.Wq_x, self.Wk_x, self.Wv_x, self.ln1_x, self.ff1_x, self.ff2_x, self.ln2_x):
+                    mods.to(dev0)
+            # rebuild the optimizer (new parameters) and the cosine scheduler on it
+            self.optimizer = torch.optim.AdamW(self._param_groups(), lr=self.lr, weight_decay=self.wd)
+            if self.cosine:
+                self.scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(self.optimizer, T_max=self.max_epochs)
 
     # --------------------------------------------------------------- forward
+    def _temporal(self, E: torch.Tensor) -> torch.Tensor:
+        """Temporal self-attention block(s), n_heads heads, n_layers stacked blocks."""
+        M, T, d = E.shape
+        for l in range(self.n_layers):
+            if l == 0:
+                Wq, Wk, Wv, ln1, ff1, ff2, ln2 = self.Wq, self.Wk, self.Wv, self.ln1, self.ff1, self.ff2, self.ln2
+            else:
+                Wq, Wk, Wv = self.Wq_x[l - 1], self.Wk_x[l - 1], self.Wv_x[l - 1]
+                ln1, ff1, ff2, ln2 = self.ln1_x[l - 1], self.ff1_x[l - 1], self.ff2_x[l - 1], self.ln2_x[l - 1]
+            Q = Wq(E); K = Wk(E); V = Wv(E)
+            if self.n_heads == 1:
+                logits = torch.matmul(Q, K.transpose(1, 2)) * self.scale
+                A = torch.softmax(logits, dim=-1)
+                O = self.drop(torch.matmul(A, V))
+            else:
+                h, hd = self.n_heads, self.head_dim
+                Qh = Q.view(M, T, h, hd).transpose(1, 2)
+                Kh = K.view(M, T, h, hd).transpose(1, 2)
+                Vh = V.view(M, T, h, hd).transpose(1, 2)
+                logits = torch.matmul(Qh, Kh.transpose(-2, -1)) * (1.0 / (hd ** 0.5))
+                Ah = torch.softmax(logits, dim=-1)
+                O = torch.matmul(Ah, Vh).transpose(1, 2).reshape(M, T, d)
+                O = self.drop(O)
+            Y1 = ln1(E + O)
+            G = self.drop(ff2(F.relu(ff1(Y1))))
+            E = ln2(Y1 + G)
+        return E
+
     def _forward_all(self, seq: torch.Tensor, code_slot: torch.Tensor,
                      date_block: torch.Tensor, n_dates: int):
+        if self.n_heads == 1 and self.n_layers == 1:
+            return super()._forward_all(seq, code_slot, date_block, n_dates)
         M, L, _F = seq.shape
         tok = seq.reshape(M, self.T, self.F_in)
         E = self.embed(tok) + self.pos.unsqueeze(0)
         if self.film:
-            reg = seq[:, -1, -3:]                       # (M, 3) current-date regime
-            gb = self.film_fc(reg)                       # (M, 2d), zero-init -> identity
+            reg = seq[:, -1, -3:]
+            gb = self.film_fc(reg)
             E = E * (1.0 + gb[:, : self.d]).unsqueeze(1) + gb[:, self.d :].unsqueeze(1)
-        Q = self.Wq(E); K = self.Wk(E); V = self.Wv(E)
-        logits = torch.matmul(Q, K.transpose(1, 2)) * self.scale
-        A = torch.softmax(logits, dim=-1)
-        O = self.drop(torch.matmul(A, V))
-        Y1 = self.ln1(E + O)
-        G = self.drop(self.ff2(F.relu(self.ff1(Y1))))
-        Y2 = self.ln2(Y1 + G)
+        Y2 = self._temporal(E)
         h = Y2[:, -1, :]
 
         B = int(n_dates); n_slots = self.n_slots; S = B * n_slots

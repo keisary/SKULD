@@ -20,7 +20,8 @@ N=203 — il reste la référence de la phase 2, pas de la v3).
 | Audit (wt/v3-audit, 24/12) | `reports/DIAG_SKULD_2026-12.md` — combo D1+D2 (1), grille q 0,10/0,20/0,25 (3), ListNet τ=0,5 (1) | 5 | **50** |
 | Nuit 25/12 (wt/v3-night) | `reports/NIGHT_2026-12-25.md` — Exp 1a lr 1e-3, Exp 1b lr 3e-4 (MSE, arrêt val IC, drop 0,1, cosine), Exp 2 ListNet τ=0,5 arrêt val IC | 3 | **53** |
 | Nuit 2 (25-26/12) | `reports/NIGHT2_SKULD_2026-12-25.md` — Exp A1/A3 (arrêt MSE), A2/A4 (arrêt val IC min_epochs=5) ; Exp B d1exog ; Exp C loss IC ; Exp D hybride 50/50, 70/30, 30/70 ; Exp E FiLM — 5 seeds chacun | 10 | **63** |
-| **Total compté au 26/12/2026** | | | **63** |
+| Chantiers 1-2 (26/12) | `reports/SKULD_V3_4CHANTIERS_REPORT.md` — T64 A1_clean37, T65 specialists l31, T66 specialists l15, T67 D70_clean, T68 A1_do01_cos, T69 A1_h2, T70 A1_L2, T71 D70_best (= D70, meilleur inchangé) | 8 | **71** |
+| **Total compté au 26/12/2026** | | | **71** |
 
 ## À venir (à compléter vague par vague)
 

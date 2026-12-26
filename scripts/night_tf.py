@@ -53,7 +53,7 @@ def train_fold(panel, X, fold, seed: int, args) -> tuple[pd.DataFrame, dict]:
         batch_dates=args.batch_dates, max_epochs=args.max_epochs, patience=args.patience,
         grad_clip=args.grad_clip, loss_mode=args.loss_mode, tau=args.tau, mse_weight=args.mse_weight,
         dropout=args.dropout, cosine=args.cosine, early_stop=args.early_stop, ic_roll=args.ic_roll,
-        min_epochs=args.min_epochs, film=args.film,
+        min_epochs=args.min_epochs, film=args.film, n_heads=args.n_heads, n_layers=args.n_layers,
         device=None if args.device == "auto" else args.device, verbose=False)
     hist = model.fit(Xstd, fit["rows"], fit["cs"], fit["dts"], yf,
                      Xstd, val["rows"], val["cs"], val["dts"], yv)
@@ -84,8 +84,10 @@ def train_fold(panel, X, fold, seed: int, args) -> tuple[pd.DataFrame, dict]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", required=True)
-    ap.add_argument("--features", default="base", choices=["base", "d1exog"])
+    ap.add_argument("--features", default="base", choices=["base", "d1exog", "clean37"])
     ap.add_argument("--film", action="store_true")
+    ap.add_argument("--n-heads", type=int, default=1)
+    ap.add_argument("--n-layers", type=int, default=1)
     ap.add_argument("--folds", nargs="+", default=None)
     ap.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS_DEFAULT))
     ap.add_argument("--patch", type=int, default=5)
@@ -120,8 +122,14 @@ def main() -> int:
 
     panel = E.load_panel()
     panel["code_slot"] = panel["code"].map({c: i for i, c in enumerate(CODES_V3)}).astype("int64")
-    if args.features == "base":
+    if args.features in ("base", "clean37"):
         X, _C = E.build_inputs(panel)
+        if args.features == "clean37":
+            from skuld.features_v3 import CS_RANK_COLS_V3, FEATURES_V3 as _F3
+            _drop = set(CS_RANK_COLS_V3) | {"dow", "month"}
+            _keep = [i for i, c in enumerate(_F3) if c not in _drop]
+            X = np.ascontiguousarray(X[:, _keep])
+            print(f"clean37: X {X.shape}", flush=True)
         if args.film:
             import night2_features as NF2
             reg = NF2.regime_matrix(panel)

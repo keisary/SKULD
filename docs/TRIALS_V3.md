@@ -19,8 +19,8 @@ N=203 — il reste la référence de la phase 2, pas de la v3).
 | Diagnostic (wt/v3-diag, 24/12) | `docs/EXP_V3_DIAG.md` — D0 grille 18 configs (n_estimators × lr × objectif), D1 features cross-asset (1), D2 labels alternatifs (2), D3 ablation obligations (1) | 22 | **45** |
 | Audit (wt/v3-audit, 24/12) | `reports/DIAG_SKULD_2026-12.md` — combo D1+D2 (1), grille q 0,10/0,20/0,25 (3), ListNet τ=0,5 (1) | 5 | **50** |
 | Nuit 25/12 (wt/v3-night) | `reports/NIGHT_2026-12-25.md` — Exp 1a lr 1e-3, Exp 1b lr 3e-4 (MSE, arrêt val IC, drop 0,1, cosine), Exp 2 ListNet τ=0,5 arrêt val IC | 3 | **53** |
-| Nuit 2 (25-26/12) | `reports/NIGHT2_SKULD_2026-12-25.md` — Exp A1/A3 (arrêt MSE) et A2/A4 (arrêt val IC, min_epochs=5), lr 2e-3 / 3e-4, 5 seeds chacun | 4 | **57** |
-| **Total compté au 26/12/2026** | | | **57** |
+| Nuit 2 (25-26/12) | `reports/NIGHT2_SKULD_2026-12-25.md` — Exp A1/A3 (arrêt MSE), A2/A4 (arrêt val IC min_epochs=5), lr 2e-3 / 3e-4 ; Exp B features d1exog ; Exp C loss IC — 5 seeds chacun | 6 | **59** |
+| **Total compté au 26/12/2026** | | | **59** |
 
 ## À venir (à compléter vague par vague)
 

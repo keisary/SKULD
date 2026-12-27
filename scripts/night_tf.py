@@ -84,7 +84,7 @@ def train_fold(panel, X, fold, seed: int, args) -> tuple[pd.DataFrame, dict]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", required=True)
-    ap.add_argument("--features", default="base", choices=["base", "d1exog", "clean37"])
+    ap.add_argument("--features", default="base", choices=["base", "d1exog", "clean37", "clean37_sqrt2"])
     ap.add_argument("--film", action="store_true")
     ap.add_argument("--n-heads", type=int, default=1)
     ap.add_argument("--n-layers", type=int, default=1)
@@ -122,14 +122,20 @@ def main() -> int:
 
     panel = E.load_panel()
     panel["code_slot"] = panel["code"].map({c: i for i, c in enumerate(CODES_V3)}).astype("int64")
-    if args.features in ("base", "clean37"):
+    if args.features in ("base", "clean37", "clean37_sqrt2"):
         X, _C = E.build_inputs(panel)
-        if args.features == "clean37":
-            from skuld.features_v3 import CS_RANK_COLS_V3, FEATURES_V3 as _F3
+        if args.features in ("clean37", "clean37_sqrt2"):
+            from skuld.features_v3 import CS_RANK_COLS_V3, CS_RANK_V3, FEATURES_V3 as _F3
             _drop = set(CS_RANK_COLS_V3) | {"dow", "month"}
             _keep = [i for i, c in enumerate(_F3) if c not in _drop]
             X = np.ascontiguousarray(X[:, _keep])
-            print(f"clean37: X {X.shape}", flush=True)
+            if args.features == "clean37_sqrt2":
+                _names = [_F3[i] for i in _keep]
+                _idx = [j for j, c in enumerate(_names) if c in set(CS_RANK_V3)]
+                X[:, _idx] = X[:, _idx] * np.float32(np.sqrt(2.0))
+                print(f"clean37_sqrt2: X {X.shape}, scaled {len(_idx)} cols (sqrt2)", flush=True)
+            else:
+                print(f"clean37: X {X.shape}", flush=True)
         if args.film:
             import night2_features as NF2
             reg = NF2.regime_matrix(panel)

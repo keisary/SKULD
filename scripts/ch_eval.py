@@ -52,6 +52,29 @@ def load_ensemble(preds_dir: Path, col: str = "score") -> pd.DataFrame:
     return m
 
 
+def ic_neutral(m: pd.DataFrame, score_col: str = "score", ret_col: str = "r_h20",
+               beta_col: str = "beta", lag: int = 19) -> dict:
+    """IC du score résiduel après régression cross-section par date sur [1, beta_60] (neutralisation bêta)."""
+    df = m.copy()
+    out = np.full(len(df), np.nan)
+    for _ts, g in df.groupby("ts", observed=True):
+        idx = g.index.to_numpy()
+        s = g[score_col].to_numpy("float64"); b = g[beta_col].to_numpy("float64")
+        ok = np.isfinite(s) & np.isfinite(b)
+        if int(ok.sum()) < 5:
+            continue
+        X = np.column_stack([np.ones(int(ok.sum())), b[ok]])
+        coef, *_ = np.linalg.lstsq(X, s[ok], rcond=None)
+        r = np.full(len(g), np.nan)
+        r[ok] = s[ok] - X @ coef
+        out[idx] = r
+    df["score_n"] = out
+    df = df[np.isfinite(df["score_n"])].sort_values(["ts", "code"]).reset_index(drop=True)
+    if len(df) < 100:
+        return {"ic": None}
+    return evalp.ic_daily(df, score_col="score_n", ret_col=ret_col, lag=lag)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--preds-dir", required=True)
@@ -77,9 +100,13 @@ def main() -> int:
     rec, pnl, det, diag = C0.full_metrics(sc, pret, spreads, n_trials=args.n_trials)
     rec["dsr_counted"] = rec.get("dsr_counted")
     ic = evalp.ic_daily(m.sort_values(["ts", "code"]).reset_index(drop=True), score_col="score", ret_col="r_h20", lag=H - 1)
+    try:
+        ic_n = ic_neutral(m, "score", "r_h20", "beta", H - 1)
+    except Exception as ex:  # noqa: BLE001
+        ic_n = {"error": str(ex)}
     tr = C0.tranched_metrics(m, df, spreads, "score", q=Q, variant="base")
     out = {"tag": args.tag, "n_trials": args.n_trials, "roll20": E.clean(rec), "ic": E.clean(ic),
-           "tranched": E.clean(tr)}
+           "ic_neutral_beta": E.clean(ic_n), "tranched": E.clean(tr)}
     print(args.tag, "roll20 SR %.3f a_t %.2f b %.3f S1 %.3f S2 %.3f | IC %.4f | tranched SR %.3f ann %.3f S1 %.3f S2 %.3f" % (
         rec["sharpe"], rec["t_alpha"], rec["beta"], rec["swap"]["S1"], rec["swap"]["S2"], ic["ic"],
         tr["sharpe"], tr["ann_ret"], tr["swap"]["S1"], tr["swap"]["S2"]), flush=True)

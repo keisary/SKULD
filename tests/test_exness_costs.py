@@ -61,15 +61,16 @@ def test_apply_exness_costs_standard_and_raw(tmp_path):
     pret = pd.DataFrame({"ts": [ts] * 3, "code": ["A", "B", "C"], "next_ts": [nt] * 3})
 
     e = EC.apply_exness_costs(detail, pret, c, mode="standard")
-    # A : spread 0.5*0.5*10 bps ; swap long 1 bp/j * 9 jours * |0.5|
+    # A : spread 0.5*0.5*10 bps ; convention : négatif = le trader paie.
+    # swap_long = +1 (reçoit) -> coût = -|w|*1*9*1e-4
     assert np.isclose(e.loc[0, "cost_spread"], 0.5 * 0.5 * 10 * 1e-4)
-    assert np.isclose(e.loc[0, "cost_swap"], 0.5 * 1.0 * 9 * 1e-4)
-    # B : short → swap_short = -2 (crédit) → coût négatif
-    assert np.isclose(e.loc[1, "cost_swap"], 0.3 * (-2.0) * 9 * 1e-4)
-    # C : long 3 bp/j
-    assert np.isclose(e.loc[2, "cost_swap"], 0.2 * 3.0 * 9 * 1e-4)
+    assert np.isclose(e.loc[0, "cost_swap"], -(0.5 * 1.0 * 9 * 1e-4))
+    # B : short, swap_short = -2 (paie) -> coût = +|w|*2*9*1e-4
+    assert np.isclose(e.loc[1, "cost_swap"], +(0.3 * 2.0 * 9 * 1e-4))
+    # C : long 3 bp/j (reçoit) -> coût négatif
+    assert np.isclose(e.loc[2, "cost_swap"], -(0.2 * 3.0 * 9 * 1e-4))
     # net = gross - cost_spread - cost_swap
-    assert np.isclose(e.loc[0, "net"], 0.01 - 2.5e-4 - 4.5e-4)
+    assert np.isclose(e.loc[0, "net"], 0.01 - 2.5e-4 + 4.5e-4)
 
     e2 = EC.apply_exness_costs(detail, pret, c, mode="raw")
     # raw : 0.5*spread_raw + 0.5*commission_rt = 2.5 + 1.0 = 3.5 bps pour A

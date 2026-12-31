@@ -22,3 +22,6 @@ Thumbs.db
 .DS_Store
 .vscode/
 .idea/
+
+# SKULD v4 runtime
+runs/

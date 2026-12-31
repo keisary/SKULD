@@ -1,0 +1,16 @@
+{
+ "out": "D:\\SKULD\\data\\v4\\exness_costs_v4.csv",
+ "rows": 31,
+ "filled": 8,
+ "check": {
+  "usa30_swap_long_bps_day": -2.1165,
+  "usa30_swap_long_annual_pct": -7.725,
+  "usa_long_annual_pct": {
+   "USA500.IDX-USD": -7.949,
+   "USA30.IDX-USD": -7.725,
+   "USATECH.IDX-USD": -8.374
+  },
+  "usa_annual_ratio_max_min": 1.084012944983819,
+  "usa500_contradiction": "CONTRADICTION: $/lot all-in 0.28 (0.383 bps) vs 0.40-0.50 pt (0.616 bps); le $/lot est retenu; spread std NON_MESURE (v3)."
+ }
+}

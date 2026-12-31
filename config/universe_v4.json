@@ -1,0 +1,366 @@
+{
+ "schema_version": "v4.0.0",
+ "book_a": {
+  "description": "31 series v3, reclassified into factor blocks",
+  "instruments": {
+   "EUR-USD": {
+    "block": "fx_usd_majors",
+    "class": "fx",
+    "base": "EUR",
+    "quote": "USD"
+   },
+   "USD-JPY": {
+    "block": "fx_usd_majors",
+    "class": "fx",
+    "base": "USD",
+    "quote": "JPY"
+   },
+   "GBP-USD": {
+    "block": "fx_usd_majors",
+    "class": "fx",
+    "base": "GBP",
+    "quote": "USD"
+   },
+   "AUD-USD": {
+    "block": "fx_usd_majors",
+    "class": "fx",
+    "base": "AUD",
+    "quote": "USD"
+   },
+   "USD-CAD": {
+    "block": "fx_usd_majors",
+    "class": "fx",
+    "base": "USD",
+    "quote": "CAD"
+   },
+   "USD-CHF": {
+    "block": "fx_usd_majors",
+    "class": "fx",
+    "base": "USD",
+    "quote": "CHF"
+   },
+   "NZD-JPY": {
+    "block": "fx_crosses",
+    "class": "fx",
+    "base": "NZD",
+    "quote": "JPY"
+   },
+   "EUR-JPY": {
+    "block": "fx_crosses",
+    "class": "fx",
+    "base": "EUR",
+    "quote": "JPY"
+   },
+   "EUR-GBP": {
+    "block": "fx_crosses",
+    "class": "fx",
+    "base": "EUR",
+    "quote": "GBP"
+   },
+   "AUD-JPY": {
+    "block": "fx_crosses",
+    "class": "fx",
+    "base": "AUD",
+    "quote": "JPY"
+   },
+   "CAD-JPY": {
+    "block": "fx_crosses",
+    "class": "fx",
+    "base": "CAD",
+    "quote": "JPY"
+   },
+   "EUR-CHF": {
+    "block": "fx_crosses",
+    "class": "fx",
+    "base": "EUR",
+    "quote": "CHF"
+   },
+   "USA500.IDX-USD": {
+    "block": "eq_us",
+    "class": "index",
+    "quote": "USD"
+   },
+   "USATECH.IDX-USD": {
+    "block": "eq_us",
+    "class": "index",
+    "quote": "USD"
+   },
+   "USA30.IDX-USD": {
+    "block": "eq_us",
+    "class": "index",
+    "quote": "USD"
+   },
+   "USSC2000.IDX-USD": {
+    "block": "eq_us",
+    "class": "index",
+    "quote": "USD"
+   },
+   "DEU.IDX-EUR": {
+    "block": "eq_eu",
+    "class": "index",
+    "quote": "EUR"
+   },
+   "GBR.IDX-GBP": {
+    "block": "eq_eu",
+    "class": "index",
+    "quote": "GBP"
+   },
+   "FRA.IDX-EUR": {
+    "block": "eq_eu",
+    "class": "index",
+    "quote": "EUR"
+   },
+   "EUS.IDX-EUR": {
+    "block": "eq_eu",
+    "class": "index",
+    "quote": "EUR"
+   },
+   "ESP.IDX-EUR": {
+    "block": "eq_eu",
+    "class": "index",
+    "quote": "EUR"
+   },
+   "JPN.IDX-JPY": {
+    "block": "eq_apac",
+    "class": "index",
+    "quote": "JPY"
+   },
+   "AUS.IDX-AUD": {
+    "block": "eq_apac",
+    "class": "index",
+    "quote": "AUD"
+   },
+   "CHI.IDX-USD": {
+    "block": "eq_apac",
+    "class": "index",
+    "quote": "USD"
+   },
+   "XAU-USD": {
+    "block": "metal_precieux",
+    "class": "metal_precieux",
+    "quote": "USD"
+   },
+   "XAG-USD": {
+    "block": "metal_precieux",
+    "class": "metal_precieux",
+    "quote": "USD"
+   },
+   "XPT.CMD-USD": {
+    "block": "metal_precieux",
+    "class": "metal_precieux",
+    "quote": "USD"
+   },
+   "COPPER.CMD-USD": {
+    "block": "metal_industriel",
+    "class": "metal_industriel",
+    "quote": "USD"
+   },
+   "LIGHT.CMD-USD": {
+    "block": "energie",
+    "class": "energie",
+    "quote": "USD"
+   },
+   "BRENT.CMD-USD": {
+    "block": "energie",
+    "class": "energie",
+    "quote": "USD"
+   },
+   "GAS.CMD-USD": {
+    "block": "energie",
+    "class": "energie",
+    "quote": "USD"
+   }
+  },
+  "blocks": {
+   "fx_usd_majors": [
+    "EUR-USD",
+    "USD-JPY",
+    "GBP-USD",
+    "AUD-USD",
+    "USD-CAD",
+    "USD-CHF"
+   ],
+   "fx_crosses": [
+    "NZD-JPY",
+    "EUR-JPY",
+    "EUR-GBP",
+    "AUD-JPY",
+    "CAD-JPY",
+    "EUR-CHF"
+   ],
+   "eq_us": [
+    "USA500.IDX-USD",
+    "USATECH.IDX-USD",
+    "USA30.IDX-USD",
+    "USSC2000.IDX-USD"
+   ],
+   "eq_eu": [
+    "DEU.IDX-EUR",
+    "GBR.IDX-GBP",
+    "FRA.IDX-EUR",
+    "EUS.IDX-EUR",
+    "ESP.IDX-EUR"
+   ],
+   "eq_apac": [
+    "JPN.IDX-JPY",
+    "AUS.IDX-AUD",
+    "CHI.IDX-USD"
+   ],
+   "metal_precieux": [
+    "XAU-USD",
+    "XAG-USD",
+    "XPT.CMD-USD"
+   ],
+   "metal_industriel": [
+    "COPPER.CMD-USD"
+   ],
+   "energie": [
+    "LIGHT.CMD-USD",
+    "BRENT.CMD-USD",
+    "GAS.CMD-USD"
+   ]
+  },
+  "fx_projection": {
+   "method": "currency-factor projection",
+   "n_pairs": 12,
+   "n_currency_factors": 7,
+   "currencies": [
+    "USD",
+    "EUR",
+    "JPY",
+    "GBP",
+    "AUD",
+    "CAD",
+    "CHF",
+    "NZD"
+   ],
+   "note": "12 paires = 8 devises - 1 (rang algebrique 7 : EUR, JPY, GBP, AUD, CAD, CHF, NZD vs USD) ; part factorielle + residu propre a la paire."
+  }
+ },
+ "book_b": {
+  "description": "futures symetriques (schema + config ; donnees NON_MESURE tant que DATABENTO_API_KEY absente)",
+  "data_status": "NON_MESURE",
+  "symbols": {
+   "MES": {
+    "block": "eq_us",
+    "venue": "CME",
+    "class": "equity_index"
+   },
+   "MNQ": {
+    "block": "eq_us",
+    "venue": "CME",
+    "class": "equity_index"
+   },
+   "MGC": {
+    "block": "metal_precieux",
+    "venue": "COMEX",
+    "class": "metal"
+   },
+   "6E": {
+    "block": "fx_usd_majors",
+    "venue": "CME",
+    "class": "fx"
+   },
+   "6J": {
+    "block": "fx_usd_majors",
+    "venue": "CME",
+    "class": "fx"
+   },
+   "ZT": {
+    "block": "rates_short",
+    "venue": "CBOT",
+    "class": "rates"
+   },
+   "ZF": {
+    "block": "rates_mid",
+    "venue": "CBOT",
+    "class": "rates"
+   },
+   "ZN": {
+    "block": "rates_10y",
+    "venue": "CBOT",
+    "class": "rates"
+   },
+   "ZB": {
+    "block": "rates_long",
+    "venue": "CBOT",
+    "class": "rates"
+   },
+   "ZC": {
+    "block": "grains",
+    "venue": "CBOT",
+    "class": "grains"
+   },
+   "ZS": {
+    "block": "grains",
+    "venue": "CBOT",
+    "class": "grains"
+   },
+   "ZW": {
+    "block": "grains",
+    "venue": "CBOT",
+    "class": "grains"
+   },
+   "KC": {
+    "block": "softs",
+    "venue": "ICE",
+    "class": "softs"
+   },
+   "SB": {
+    "block": "softs",
+    "venue": "ICE",
+    "class": "softs"
+   }
+  },
+  "blocks": {
+   "rates_short": [
+    "ZT"
+   ],
+   "rates_mid": [
+    "ZF"
+   ],
+   "rates_10y": [
+    "ZN"
+   ],
+   "rates_long": [
+    "ZB"
+   ],
+   "grains": [
+    "ZC",
+    "ZS",
+    "ZW"
+   ],
+   "softs": [
+    "KC",
+    "SB"
+   ]
+  },
+  "frozen_holdout_assets": [
+   "ZB",
+   "ZW",
+   "KC"
+  ],
+  "frozen_holdout_note": "sous-liste gelee avant tout entrainement (generalisation transversale) - ne jamais utiliser pour la selection de modele",
+  "data_requirement": "DATABENTO_API_KEY + adaptateur (date-visee, roll calendrier, prix de fill non back-adjuste)"
+ },
+ "macro": {
+  "fred": {
+   "DGS2": "US 2y treasury yield",
+   "DGS5": "US 5y",
+   "DGS10": "US 10y",
+   "DGS30": "US 30y",
+   "DFII10": "US 10y real yield",
+   "DTWEXBGS": "trade-weighted dollar (broad)",
+   "BAMLH0A0HYM2": "US high-yield credit spread",
+   "VIXCLS": "Cboe VIX close"
+  },
+  "derived": [
+   "slope_10y_2y = DGS10 - DGS2"
+  ],
+  "cftc": {
+   "weekly": true,
+   "measured_day": "tuesday",
+   "available_at": "friday 20:30 UTC (delay 3 days minimum)"
+  }
+ }
+}

@@ -1,0 +1,290 @@
+{
+ "ts_utc": "2026-12-30T19:58:31Z",
+ "status": "NON_MESURE",
+ "error": "mt5.initialize() => (-10005, 'IPC timeout')",
+ "account": null,
+ "n_symbols_terminal": null,
+ "rows": {
+  "EUR-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "USD-JPY": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "GBP-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "AUD-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "USD-CAD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "USD-CHF": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "NZD-JPY": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "EUR-JPY": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "EUR-GBP": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "AUD-JPY": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "CAD-JPY": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "EUR-CHF": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "USA500.IDX-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "USATECH.IDX-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "USA30.IDX-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "DEU.IDX-EUR": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "GBR.IDX-GBP": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "FRA.IDX-EUR": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "EUS.IDX-EUR": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "JPN.IDX-JPY": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "ESP.IDX-EUR": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "AUS.IDX-AUD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "USSC2000.IDX-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "CHI.IDX-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "XAU-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "XAG-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "XPT.CMD-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "BRENT.CMD-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "LIGHT.CMD-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "GAS.CMD-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  },
+  "COPPER.CMD-USD": {
+   "mt5_symbol": null,
+   "swap_long_bps_day": null,
+   "swap_short_bps_day": null,
+   "swap_mode": null,
+   "triple_swap_day": null,
+   "dividend_adj": null,
+   "source": "NON_MESURE"
+  }
+ },
+ "invariance": null,
+ "next_command": "python scripts/v4_mt5_collect.py  (terminal MetaTrader 5 EXNESS ouvert et connecte)"
+}

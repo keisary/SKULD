@@ -1,0 +1,340 @@
+{
+ "schema_version": "v4.0.0",
+ "ts": "2026-12-30T09:50:00Z",
+ "panel": {
+  "rows": 140583,
+  "dates": 6163,
+  "codes": 31,
+  "start": "2003-05-05",
+  "end": "2026-12-18"
+ },
+ "features": {
+  "schema_version": "v4.0.0",
+  "ts_window": 252,
+  "ts_min_periods": 60,
+  "ts_clip": 4.0,
+  "n_ts": 26,
+  "n_cs": 26,
+  "n_csb": 26,
+  "n_rows": 140583,
+  "n_dates": 6163,
+  "n_codes": 31,
+  "context_meta": {
+   "available_at_rule": "available_at_utc < t (strict)",
+   "max_staleness_days": 10.0,
+   "n_context_cols": 28,
+   "staleness_share_masked": 0.0
+  },
+  "duplicates": 0,
+  "n_kept_after_collinearity": 105,
+  "n_dropped_collinear": 1,
+  "dropped_collinear": [
+   {
+    "col": "ts_garman_klass_20",
+    "with": "ts_parkinson_20",
+    "abs_corr": 0.9859791458612963
+   }
+  ],
+  "empty_cols": [],
+  "nan_share_top": {
+   "ctx_hy_chg5": 0.8317790913552848,
+   "ctx_hy_spread": 0.830676539837676,
+   "ctx_cftc_usd_index": 0.7228825675935213,
+   "ctx_cftc_wti": 0.3929422476401841,
+   "ctx_cftc_gbp": 0.3929422476401841,
+   "ctx_cftc_gold": 0.3929422476401841,
+   "ctx_cftc_eur": 0.3929422476401841,
+   "ctx_cftc_sp500": 0.3929422476401841,
+   "ctx_cftc_silver": 0.3929422476401841,
+   "ctx_cftc_jpy": 0.3929422476401841,
+   "ctx_vix_term_structure": 0.1428835634465049,
+   "ctx_dtwex_chg5": 0.05385430670849249,
+   "ctx_dtwex": 0.05339194639465654,
+   "csb_vol_regime": 0.04492008279806235,
+   "ts_vol_regime": 0.04492008279806235
+  }
+ },
+ "labels": {
+  "schema_version": "v4.0.0",
+  "horizons": [
+   5,
+   10,
+   20,
+   60
+  ],
+  "entry": "t+1 (close[t+1])",
+  "exit": "t+1+h",
+  "window_beta": 252,
+  "min_obs_beta": 200,
+  "factors": [
+   "f_eq (USA500)",
+   "f_usd (6 majors, sign-adjusted)",
+   "f_comm (7 metals/energy)"
+  ],
+  "beta_includes_intercept": true,
+  "purge": 60,
+  "embargo": 312,
+  "n_rows": 140583,
+  "duplicates": 0,
+  "splits": [
+   {
+    "fold": 0,
+    "train_start": 0,
+    "train_end": 3328,
+    "test_start": 3389,
+    "test_end": 3943,
+    "embargo_start": 3944,
+    "embargo_end": 4255,
+    "dates_test_start": "2016-05-02",
+    "dates_test_end": "2018-06-15"
+   },
+   {
+    "fold": 1,
+    "train_start": 0,
+    "train_end": 3883,
+    "test_start": 3944,
+    "test_end": 4498,
+    "embargo_start": 4499,
+    "embargo_end": 4810,
+    "dates_test_start": "2018-06-18",
+    "dates_test_end": "2020-07-31"
+   },
+   {
+    "fold": 2,
+    "train_start": 0,
+    "train_end": 4438,
+    "test_start": 4499,
+    "test_end": 5053,
+    "embargo_start": 5054,
+    "embargo_end": 5365,
+    "dates_test_start": "2020-08-03",
+    "dates_test_end": "2022-09-19"
+   },
+   {
+    "fold": 3,
+    "train_start": 0,
+    "train_end": 4993,
+    "test_start": 5054,
+    "test_end": 5608,
+    "embargo_start": 5609,
+    "embargo_end": 5920,
+    "dates_test_start": "2022-09-20",
+    "dates_test_end": "2024-11-04"
+   },
+   {
+    "fold": 4,
+    "train_start": 0,
+    "train_end": 5548,
+    "test_start": 5609,
+    "test_end": 6162,
+    "embargo_start": 6162,
+    "embargo_end": 6162,
+    "dates_test_start": "2024-11-05",
+    "dates_test_end": "2026-12-18"
+   }
+  ]
+ },
+ "breadth": {
+  "by_year_book_a": {
+   "2003": {
+    "n_assets": 11,
+    "n_obs": 172,
+    "breadth": 3.778570693821941,
+    "ratio_to_n": 0.34350642671108556
+   },
+   "2004": {
+    "n_assets": 12,
+    "n_obs": 262,
+    "breadth": 3.677364007114897,
+    "ratio_to_n": 0.3064470005929081
+   },
+   "2005": {
+    "n_assets": 12,
+    "n_obs": 260,
+    "breadth": 4.332771676510508,
+    "ratio_to_n": 0.36106430637587567
+   },
+   "2006": {
+    "n_assets": 13,
+    "n_obs": 260,
+    "breadth": 4.547632090899553,
+    "ratio_to_n": 0.34981785314611946
+   },
+   "2007": {
+    "n_assets": 13,
+    "n_obs": 261,
+    "breadth": 3.680968902890401,
+    "ratio_to_n": 0.2831514540684924
+   },
+   "2008": {
+    "n_assets": 13,
+    "n_obs": 262,
+    "breadth": 2.933428987716344,
+    "ratio_to_n": 0.225648383670488
+   },
+   "2009": {
+    "n_assets": 13,
+    "n_obs": 261,
+    "breadth": 3.4186647458207267,
+    "ratio_to_n": 0.26297421121697895
+   },
+   "2010": {
+    "n_assets": 13,
+    "n_obs": 261,
+    "breadth": 3.9225132632513087,
+    "ratio_to_n": 0.30173178948086987
+   },
+   "2011": {
+    "n_assets": 15,
+    "n_obs": 260,
+    "breadth": 4.064627352152948,
+    "ratio_to_n": 0.27097515681019657
+   },
+   "2012": {
+    "n_assets": 26,
+    "n_obs": 261,
+    "breadth": 4.122288087054515,
+    "ratio_to_n": 0.15854954180978903
+   },
+   "2013": {
+    "n_assets": 27,
+    "n_obs": 261,
+    "breadth": 5.870303158917984,
+    "ratio_to_n": 0.2174186355154809
+   },
+   "2014": {
+    "n_assets": 28,
+    "n_obs": 261,
+    "breadth": 5.935385705976537,
+    "ratio_to_n": 0.21197806092773347
+   },
+   "2015": {
+    "n_assets": 28,
+    "n_obs": 261,
+    "breadth": 5.475911162450676,
+    "ratio_to_n": 0.19556825580180986
+   },
+   "2016": {
+    "n_assets": 28,
+    "n_obs": 260,
+    "breadth": 4.406463550773285,
+    "ratio_to_n": 0.15737369824190303
+   },
+   "2017": {
+    "n_assets": 29,
+    "n_obs": 260,
+    "breadth": 7.299670348778335,
+    "ratio_to_n": 0.2517127706475288
+   },
+   "2018": {
+    "n_assets": 30,
+    "n_obs": 261,
+    "breadth": 5.0895930934239795,
+    "ratio_to_n": 0.16965310311413265
+   },
+   "2019": {
+    "n_assets": 30,
+    "n_obs": 261,
+    "breadth": 4.812939549004595,
+    "ratio_to_n": 0.16043131830015317
+   },
+   "2020": {
+    "n_assets": 30,
+    "n_obs": 262,
+    "breadth": 4.107451098343989,
+    "ratio_to_n": 0.1369150366114663
+   },
+   "2021": {
+    "n_assets": 31,
+    "n_obs": 260,
+    "breadth": 5.1337371839371775,
+    "ratio_to_n": 0.16560442528829605
+   },
+   "2022": {
+    "n_assets": 31,
+    "n_obs": 260,
+    "breadth": 4.8039767507907225,
+    "ratio_to_n": 0.15496699196099104
+   },
+   "2023": {
+    "n_assets": 31,
+    "n_obs": 260,
+    "breadth": 6.314338705594797,
+    "ratio_to_n": 0.20368834534176763
+   },
+   "2024": {
+    "n_assets": 31,
+    "n_obs": 262,
+    "breadth": 6.603670604970807,
+    "ratio_to_n": 0.21302163241841313
+   },
+   "2025": {
+    "n_assets": 31,
+    "n_obs": 261,
+    "breadth": 5.730282148518378,
+    "ratio_to_n": 0.18484781124252833
+   },
+   "2026": {
+    "n_assets": 31,
+    "n_obs": 252,
+    "breadth": 5.449450712205095,
+    "ratio_to_n": 0.17578873265177725
+   }
+  },
+  "marginal_macro": {
+   "d_DGS2": {
+    "delta": 0.27414388664346223
+   },
+   "d_DGS10": {
+    "delta": 0.2550858146042332
+   },
+   "d_DFII10": {
+    "delta": 0.30167179530708754
+   },
+   "d_DTWEXBGS": {
+    "delta": 0.12522104420077707
+   },
+   "d_VIXCLS": {
+    "delta": -0.11199518794440877
+   },
+   "d_VIX3M": {
+    "delta": -0.11860673361719432
+   },
+   "d_BAMLH0A0HYM2": {
+    "delta": 0.11613146221001358
+   },
+   "d_slope_10y_2y": {
+    "delta": 0.33175453784744935
+   },
+   "d_vix_term_structure": {
+    "delta": 0.0983055994374622
+   }
+  },
+  "marginal_block": {
+   "block_fx_usd_majors": {
+    "delta": -0.01455917746281532
+   },
+   "block_fx_crosses": {
+    "delta": -0.1275227609008498
+   },
+   "block_eq_us": {
+    "delta": -0.2606305271677467
+   },
+   "block_eq_eu": {
+    "delta": -0.26031565075293894
+   },
+   "block_eq_apac": {
+    "delta": -0.19396164866480525
+   },
+   "block_metal_precieux": {
+    "delta": 0.09008339169900825
+   },
+   "block_metal_industriel": {
+    "delta": 0.07088300989475904
+   },
+   "block_energie": {
+    "delta": 0.16574943955428978
+   }
+  }
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "schema_version": "v4.0.0",
+ "created_utc": "2026-12-30T09:50:00Z",
+ "artifacts": {
+  "exness_costs_v4.csv": {
+   "sha256": "9da7b50cbe6df9956c818470ff34a3c085f69d66bc25e4e411333212b43483e8",
+   "bytes": 3666
+  },
+  "mt5_symbols.json": {
+   "sha256": "8175a027e2420f5baff1fbbad7dfd185652ffb98f757b529a75dcaa874c23c0b",
+   "bytes": 7038
+  },
+  "features_v4.parquet": {
+   "sha256": "bbf5c794e461d69bb39a179c9d2c0b0ae6e666962a12e4b5ac49a8eb13e2f107",
+   "bytes": 42876136
+  },
+  "labels_v4.parquet": {
+   "sha256": "05eb43baea0259a412835f9b8b3fe97db571d1a9296bdb73ca23dd363e5ca84c",
+   "bytes": 15437908
+  },
+  "macro/macro_daily.parquet": {
+   "sha256": "d1c7ea75f9a16fc0daba0f737cdb0461de74aa07cad9bff5ca305caf53a0262a",
+   "bytes": 440348
+  },
+  "macro/macro_available_at.parquet": {
+   "sha256": "10f26bcb99e7cefb792dbb560dcbdfc390f01ac8282b7433694826c5e5559dfc",
+   "bytes": 965158
+  },
+  "macro/cftc_weekly.parquet": {
+   "sha256": "d2c663271b36d551e8ee5a62ab0da39daf0089dd64d27c58f91dd5295cc46078",
+   "bytes": 103726
+  },
+  "frozen/skuld_v4_axe1_oof.parquet": {
+   "sha256": "b008d42c3ec7494df2ab97b9c70b2660a9bff15ec00070c700e99405c9fffc6d",
+   "bytes": 26803476
+  },
+  "frozen/skuld_v4_axe1_oof_cbis.parquet": {
+   "sha256": "c84cb5d623d6bd079652427fd965cb7ab36c190ea4784c99904c887093f19647",
+   "bytes": 41961716
+  },
+  "frozen/skuld_v4_phase_d_weights_pnl.parquet": {
+   "sha256": "f2c2d13c8565db2774c4de89eb964a009dd80eb0bd2168cd8ce86823ffcd05de",
+   "bytes": 2210972,
+   "config": "D03"
+  }
+ },
+ "counts": {
+  "features_rows": 140583,
+  "features_cols": 105,
+  "labels_rows": 140583,
+  "n_dates": 6163
+ }
+}
